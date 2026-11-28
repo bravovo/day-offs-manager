@@ -95,7 +95,7 @@ export interface CurrentUserResponse {
   success: boolean;
   user: CurrentUser;
   teamId?: string;
-  userRole: "super" | "admin" | "manager" | "worker";
+  userRole: "super" | "admin" | "manager" | "worker" | null;
 }
 
 export type RequestType = "day" | "sick";

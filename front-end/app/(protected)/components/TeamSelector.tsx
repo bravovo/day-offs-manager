@@ -11,14 +11,21 @@ interface TeamOption {
 export default function TeamSelector({
   teams,
   selectedTeamId,
+  hasExplicitSelection,
 }: {
   teams: TeamOption[];
   selectedTeamId: string;
+  hasExplicitSelection: boolean;
 }) {
   const router = useRouter();
 
   useEffect(() => {
     const savedTeamId = window.localStorage.getItem("selectedTeamId");
+
+    if (hasExplicitSelection) {
+      window.localStorage.setItem("selectedTeamId", selectedTeamId);
+      return;
+    }
 
     if (!savedTeamId) {
       window.localStorage.setItem("selectedTeamId", selectedTeamId);
@@ -31,7 +38,7 @@ export default function TeamSelector({
     ) {
       router.replace(`/dashboard?teamId=${encodeURIComponent(savedTeamId)}`);
     }
-  }, [router, selectedTeamId, teams]);
+  }, [hasExplicitSelection, router, selectedTeamId, teams]);
 
   return (
     <label className="flex w-full max-w-4xl flex-col gap-1 px-4 pt-4 sm:px-0 mb-4">

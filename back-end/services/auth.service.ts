@@ -90,7 +90,7 @@ export const loginUserService = async (data: LoginProps) => {
   };
 };
 
-export const getCurrentUserService = async (userId: string) => {
+export const getCurrentUserService = async (userId: string, teamId?: string) => {
   const user = await User.findById(userId).select(
     "firstName lastName email role gender"
   );
@@ -101,15 +101,23 @@ export const getCurrentUserService = async (userId: string) => {
     throw error;
   }
 
-  const team = await Team.findOne({
-    members: {
-      $elemMatch: {
-        memberId: userId,
-      },
-    },
-  });
+  if (teamId && !mongoose.isValidObjectId(teamId)) {
+    throw new ErrorExtended(400, "Ідентифікатор команди невірний");
+  }
 
-  return { user, teamId: team?._id.toString() };
+  const team = await Team.findOne({
+    ...(teamId ? { _id: teamId } : {}),
+    "members.memberId": userId,
+  }).select("_id members");
+  const member = team?.members.find(
+    (teamMember) => String(teamMember.memberId) === userId
+  );
+
+  return {
+    user,
+    teamId: team?._id.toString(),
+    userRole: member?.role ?? null,
+  };
 };
 
 export const getCurrentUserRole = async (
@@ -137,7 +145,7 @@ export const getCurrentUserRole = async (
   });
 
   const member = team?.members.find(
-    (member) => member.memberId._id.toString() === userId
+    (member) => member.memberId?._id.toString() === userId
   );
 
   if (!member) {

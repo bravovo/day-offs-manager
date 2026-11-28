@@ -68,6 +68,9 @@ export default async function TeamPage({
     `${SERVER_URL}/v1/requests?teamId=${encodeURIComponent(id)}&authorId=${encodeURIComponent(userData.user._id)}`,
     { cache: "no-store" }
   );
+  if (ownRequestsResponse.status === 403) {
+    notFound();
+  }
   if (!ownRequestsResponse.ok) {
     throw new Error("Не вдалося завантажити запити команди");
   }
@@ -81,6 +84,9 @@ export default async function TeamPage({
       `${SERVER_URL}/v1/requests?teamId=${encodeURIComponent(id)}&status=pending`,
       { cache: "no-store" }
     );
+    if (adminRequestsResponse.status === 403) {
+      notFound();
+    }
     if (!adminRequestsResponse.ok) {
       throw new Error("Не вдалося завантажити запити для перевірки");
     }
@@ -91,6 +97,9 @@ export default async function TeamPage({
     `${SERVER_URL}/v1/requests/remains?teamId=${encodeURIComponent(id)}`,
     { cache: "no-store" }
   );
+  if (remainsResponse.status === 403) {
+    notFound();
+  }
   if (!remainsResponse.ok) {
     throw new Error("Не вдалося завантажити залишки команди");
   }

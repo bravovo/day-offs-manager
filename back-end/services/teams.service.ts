@@ -157,6 +157,10 @@ export const updateTeamService = async (updatedTeam: Team, userId: string) => {
   const membersById = new Map<string, TeamMember>();
 
   for (const member of [...superMembers, ...updatedTeam.members]) {
+    const existingMember = team.members.find(
+      (teamMember) =>
+        String(teamMember.memberId) === String(member.memberId)
+    );
     const isExistingSuper = superMembers.some(
       (superMember) => String(superMember.memberId) === String(member.memberId)
     );
@@ -178,8 +182,8 @@ export const updateTeamService = async (updatedTeam: Team, userId: string) => {
       )
         ? "super"
         : member.role,
-      day: member.day ? member.day : 0,
-      sick: member.sick ? member.sick : 0,
+      day: existingMember?.day ?? 0,
+      sick: existingMember?.sick ?? 0,
     });
   }
 

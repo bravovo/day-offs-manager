@@ -85,9 +85,9 @@ export default async function DashboardPage({
 
   let adminRequestsData: RequestsResponse | null = null;
 
-  const canReviewRequests = ["super", "admin"].includes(
-    selectedUserData.userRole
-  );
+  const canReviewRequests =
+    selectedUserData.userRole === "super" ||
+    selectedUserData.userRole === "admin";
 
   if (canReviewRequests) {
     const adminRequestsResponse = await authenticatedFetch(
@@ -103,7 +103,11 @@ export default async function DashboardPage({
   return (
     <>
       <div className="flex flex-col items-center bg-zinc-50">
-        <TeamSelector teams={teamsData.teams} selectedTeamId={selectedTeamId} />
+        <TeamSelector
+          teams={teamsData.teams}
+          selectedTeamId={selectedTeamId}
+          hasExplicitSelection={Boolean(requestedTeamId)}
+        />
       </div>
 
       <Requests

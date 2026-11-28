@@ -49,6 +49,11 @@ export const requestStatusSchema = z.enum(
   "Статус запиту вказаний невірно"
 );
 
+const requestDecisionSchema = z.enum(
+  ["approved", "rejected"],
+  "Статус запиту вказаний невірно"
+);
+
 export const GetRequests = z.object({
   status: z.optional(requestStatusSchema),
   type: z.optional(typeSchema),
@@ -57,7 +62,7 @@ export const GetRequests = z.object({
 });
 
 export const PatchMarkRequest = z.object({
-  newStatus: requestStatusSchema,
+  newStatus: requestDecisionSchema,
   requestId: z.string("Ідентифікатор запиту вказаний невірно"),
   reviewerId: z.string("Ідентифікатор користувача вказаний невірно"),
 });
@@ -65,5 +70,4 @@ export const PatchMarkRequest = z.object({
 export const GetRemains = z.object({
   userId: z.string("Ідентифікатор користувача вказаний невірно"),
   teamId: z.string("Ідентифікатор команди вказаний невірно"),
-  userRole: roleSchema,
 });

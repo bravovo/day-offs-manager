@@ -29,15 +29,24 @@ interface CreateRequestProps {
 
 const getApprovedLeaveUsed = async (
   teamId: mongoose.Types.ObjectId,
-  userId: mongoose.Types.ObjectId
+  userId: mongoose.Types.ObjectId,
+  allowanceYear: number,
+  session?: mongoose.ClientSession,
+  excludedRequestId?: mongoose.Types.ObjectId
 ) => {
-  const yearStart = new Date(`${new Date().getUTCFullYear()}-01-01T00:00:00.000Z`);
-  const approvedRequests = await Request.find({
+  const yearStart = new Date(Date.UTC(allowanceYear, 0, 1));
+  const yearEnd = new Date(Date.UTC(allowanceYear + 1, 0, 1));
+  const approvedRequestsQuery = Request.find({
     teamId,
     userId,
     status: "approved",
-    startDate: { $gte: yearStart },
+    ...(excludedRequestId ? { _id: { $ne: excludedRequestId } } : {}),
+    startDate: { $gte: yearStart, $lt: yearEnd },
   }).select("startDate endDate halfDay type");
+  if (session) {
+    approvedRequestsQuery.session(session);
+  }
+  const approvedRequests = await approvedRequestsQuery;
 
   let day = 0;
   let sick = 0;
@@ -93,7 +102,8 @@ export const createRequestService = async (payload: CreateRequestProps) => {
 
   const approvedLeaveUsed = await getApprovedLeaveUsed(
     team._id,
-    teamMember.memberId
+    teamMember.memberId,
+    new Date(payload.startDate).getUTCFullYear()
   );
   const availableDayOffs = getAvailableDayOffs(
     team.maxOff,
@@ -164,6 +174,20 @@ export const getRequestService = async ({
     throw new ErrorExtended(404, "Запит не знайдено");
   }
 
+  const member = team.members.find(
+    (teamMember) => String(teamMember.memberId) === userId
+  );
+  if (!member) {
+    throw new ErrorExtended(404, "Запит не знайдено");
+  }
+
+  if (
+    String(request.userId) !== userId &&
+    !["super", "admin"].includes(member.role)
+  ) {
+    throw new ErrorExtended(404, "Запит не знайдено");
+  }
+
   return request;
 };
 
@@ -190,26 +214,26 @@ export const getRequestsService = async ({
     pending: 2,
   };
 
+  const teams = await Team.find(
+    {
+      "members.memberId": requesterId,
+      ...(teamId ? { _id: teamId } : {}),
+    },
+    { members: 1 }
+  ).lean();
+  const teamIds = teams.map((team) => team._id);
+
   const requests = await Request.find({
     ...(status ? { status } : {}),
     ...(type ? { type } : {}),
-    ...(teamId ? { teamId } : {}),
+    teamId: { $in: teamIds },
     ...(userFilters.length ? { $and: userFilters } : {}),
   });
-
-  requests.sort((a, b) => statusOrder[a.status] - statusOrder[b.status]);
 
   if (requests === null || requests === undefined) {
     throw new ErrorExtended(500, "Помилка отримання запитів");
   }
 
-  const teamIds = [
-    ...new Set(requests.map((request) => String(request.teamId))),
-  ];
-  const teams = await Team.find(
-    { _id: { $in: teamIds } },
-    { members: 1 }
-  ).lean();
   const teamsById = new Map(teams.map((team) => [String(team._id), team]));
 
   const visibleRequests = requests.filter((request) => {
@@ -225,7 +249,10 @@ export const getRequestsService = async ({
       return false;
     }
 
-    if (requester.role === "super") {
+    if (
+      String(request.userId) === requesterId ||
+      requester.role === "super"
+    ) {
       return true;
     }
 
@@ -233,8 +260,10 @@ export const getRequestsService = async ({
       return author.role !== "super";
     }
 
-    return author.role === "manager" || author.role === "worker";
+    return false;
   });
+
+  visibleRequests.sort((a, b) => statusOrder[a.status] - statusOrder[b.status]);
 
   const authorIds = [
     ...new Set(visibleRequests.map((request) => String(request.userId))),
@@ -272,7 +301,7 @@ export const getRequestsService = async ({
 
 export interface PatchMarkRequestProps {
   requestId: string;
-  newStatus: RequestStatus;
+  newStatus: Exclude<RequestStatus, "pending">;
   reviewerId: string;
 }
 
@@ -296,12 +325,6 @@ export const patchMarkRequestService = async ({
   const request = await Request.findById(requestId);
   if (!request) {
     throw new ErrorExtended(404, "Запит не знайдено");
-  }
-  if (request.status !== "pending") {
-    throw new ErrorExtended(
-      400,
-      "Статус запиту вже змінено і не може бути змінений повторно"
-    );
   }
 
   const team = await Team.findById(request.teamId).select(
@@ -335,6 +358,27 @@ export const patchMarkRequestService = async ({
     throw new ErrorExtended(404, "Помилка ідентифікації користувача");
   }
 
+  if (request.status !== "pending") {
+    if (
+      request.status === newStatus &&
+      String(request.reviewedBy) === String(reviewerId)
+    ) {
+      return { updatedRequest: request, updatedTeamMember: team };
+    }
+
+    throw new ErrorExtended(409, "Запит уже оброблено іншим рішенням");
+  }
+
+  if (
+    reviewerMember.role === "admin" &&
+    String(request.userId) === String(reviewerId)
+  ) {
+    throw new ErrorExtended(
+      403,
+      "Адміністратор не може перевіряти власний запит"
+    );
+  }
+
   const datesInterval = getDaysInterval(
     new Date(request.startDate),
     new Date(request.endDate)
@@ -346,82 +390,101 @@ export const patchMarkRequestService = async ({
   const shouldConsumeLeave = newStatus === "approved";
   const balanceDelta = shouldConsumeLeave ? finalInterval : 0;
 
-  if (shouldConsumeLeave) {
-    const approvedLeaveUsed = await getApprovedLeaveUsed(
-      team._id,
-      teamMember.memberId
-    );
-    const availableDayOffs = getAvailableDayOffs(
-      team.maxOff,
-      team.system,
-      new Date(request.startDate)
-    );
-    const allowanceCheckPayload: IsAllowedToMakeRequestProps = {
-      startDate: new Date(request.startDate),
-      endDate: new Date(request.endDate),
-      halfDay: Boolean(request.halfDay),
-      type: request.type,
-      maxOff: availableDayOffs,
-      maxSick: team.maxSick,
-      day: approvedLeaveUsed.day,
-      sick: approvedLeaveUsed.sick,
-    };
-
-    if (!isAllowedToMakeRequest({ ...allowanceCheckPayload })) {
-      throw new ErrorExtended(
-        400,
-        "Залишок доступних днів замалий для створення запиту"
-      );
-    }
-  }
-
   let updatedRequest = null;
   let updatedTeamMember = null;
 
   const session = await mongoose.startSession();
   try {
-    session.startTransaction();
+    await session.withTransaction(async () => {
+      updatedRequest = null;
+      updatedTeamMember = null;
 
-    updatedRequest = await Request.findOneAndUpdate(
-      { _id: requestId },
-      { status: newStatus, reviewedBy: reviewerId },
-      { returnDocument: "after", session }
-    );
-    if (!updatedRequest) {
-      throw new ErrorExtended(500, "Помилка оновлення статусу запиту");
-    }
+      if (shouldConsumeLeave) {
+        const approvedLeaveUsed = await getApprovedLeaveUsed(
+          team._id,
+          teamMember.memberId,
+          new Date(request.startDate).getUTCFullYear(),
+          session,
+          request._id
+        );
+        const availableDayOffs = getAvailableDayOffs(
+          team.maxOff,
+          team.system,
+          new Date(request.startDate)
+        );
+        const allowanceCheckPayload: IsAllowedToMakeRequestProps = {
+          startDate: new Date(request.startDate),
+          endDate: new Date(request.endDate),
+          halfDay: Boolean(request.halfDay),
+          type: request.type,
+          maxOff: availableDayOffs,
+          maxSick: team.maxSick,
+          day: approvedLeaveUsed.day,
+          sick: approvedLeaveUsed.sick,
+        };
 
-    const balanceField = request.type === "day" ? "day" : "sick";
-    const currentBalance =
-      request.type === "day" ? teamMember.day : teamMember.sick;
-    const newBalance = Math.max(0, currentBalance + balanceDelta);
-
-    updatedTeamMember =
-      balanceDelta === 0
-        ? team
-        : await Team.findOneAndUpdate(
-            { _id: team._id },
-            {
-              $set: {
-                [`members.$[member].${balanceField}`]: newBalance,
-              },
-            },
-            {
-              arrayFilters: [{ "member.memberId": teamMember.memberId }],
-              returnDocument: "after",
-              session,
-            }
+        if (!isAllowedToMakeRequest({ ...allowanceCheckPayload })) {
+          throw new ErrorExtended(
+            400,
+            "Залишок доступних днів замалий для створення запиту"
           );
-    if (!updatedTeamMember) {
-      throw new ErrorExtended(500, "Помилка оновлення статусу запиту");
-    }
+        }
+      }
 
-    await session.commitTransaction();
-  } catch (error) {
-    await session.abortTransaction();
-    throw error;
+      updatedRequest = await Request.findOneAndUpdate(
+        { _id: requestId, status: "pending" },
+        { status: newStatus, reviewedBy: reviewerId },
+        { returnDocument: "after", session }
+      );
+      if (!updatedRequest) {
+        return;
+      }
+
+      const balanceField = request.type === "day" ? "day" : "sick";
+      updatedTeamMember =
+        balanceDelta === 0
+          ? team
+          : await Team.findOneAndUpdate(
+              { _id: team._id },
+              {
+                $inc: {
+                  [`members.$[member].${balanceField}`]: balanceDelta,
+                },
+              },
+              {
+                arrayFilters: [{ "member.memberId": teamMember.memberId }],
+                returnDocument: "after",
+                session,
+              }
+            );
+      if (!updatedTeamMember) {
+        throw new ErrorExtended(500, "Помилка оновлення статусу запиту");
+      }
+    });
   } finally {
     await session.endSession();
+  }
+
+  if (!updatedRequest) {
+    const recordedRequest = await Request.findById(requestId);
+    if (
+      recordedRequest?.status === newStatus &&
+      String(recordedRequest.reviewedBy) === String(reviewerId)
+    ) {
+      const recordedTeam = await Team.findById(recordedRequest.teamId).select(
+        "maxOff maxSick system members"
+      );
+      if (!recordedTeam) {
+        throw new ErrorExtended(404, "Команду не знайдено");
+      }
+
+      return {
+        updatedRequest: recordedRequest,
+        updatedTeamMember: recordedTeam,
+      };
+    }
+
+    throw new ErrorExtended(409, "Запит уже оброблено іншим рішенням");
   }
 
   return { updatedRequest, updatedTeamMember };
@@ -455,7 +518,7 @@ export const getRemainsService = async ({
   });
 
   if (!team) {
-    throw new ErrorExtended(404, "Користувач не є членом команди");
+    throw new ErrorExtended(403, "Користувач не є членом команди");
   }
 
   const teamMember = team.members.find(
@@ -468,12 +531,10 @@ export const getRemainsService = async ({
 
   const approvedLeaveUsed = await getApprovedLeaveUsed(
     team._id,
-    teamMember.memberId
+    teamMember.memberId,
+    new Date().getUTCFullYear()
   );
-  const accumulatedDayOffs = getAvailableDayOffs(
-    team.maxOff,
-    team.system
-  );
+  const accumulatedDayOffs = getAvailableDayOffs(team.maxOff, team.system);
 
   return {
     day: Math.max(0, accumulatedDayOffs - approvedLeaveUsed.day),

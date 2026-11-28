@@ -184,7 +184,10 @@ export const getRequests = async (
     );
 
     if (!freshRole) {
-      return res.sendStatus(204);
+      return res.status(403).json({
+        success: false,
+        message: "Користувач не є членом команди",
+      });
     }
 
     req.user.role = freshRole;
@@ -276,21 +279,10 @@ export const patchMarkRequest = async (
   next: NextFunction
 ) => {
   try {
-    const freshRole = await getCurrentUserRole(req.user?.id);
-
-    if (!freshRole || !req.user || !req.user.id) {
+    if (!req.user?.id) {
       return res.status(401).json({
         success: false,
         message: "Потрібно авторизуватись",
-      });
-    }
-
-    req.user.role = freshRole;
-
-    if (!["super", "admin"].includes(freshRole)) {
-      return res.status(403).json({
-        success: false,
-        message: "Немає доступу для зміни даних",
       });
     }
 
@@ -308,6 +300,31 @@ export const patchMarkRequest = async (
         success: false,
         message: "Вхідні дані містять помилку",
         errors: z.flattenError(validated.error),
+      });
+    }
+
+    const request = await getRequestService({
+      userId: req.user.id,
+      requestId: validated.data.requestId,
+    });
+    const freshRole = await getCurrentUserRole(
+      req.user.id,
+      String(request.teamId)
+    );
+
+    if (!freshRole) {
+      return res.status(401).json({
+        success: false,
+        message: "Потрібно авторизуватись",
+      });
+    }
+
+    req.user.role = freshRole;
+
+    if (!["super", "admin"].includes(freshRole)) {
+      return res.status(403).json({
+        success: false,
+        message: "Немає доступу для зміни даних",
       });
     }
 
@@ -343,28 +360,19 @@ export const getUserRemains = async (
   next: NextFunction
 ) => {
   try {
-    const freshRole = await getCurrentUserRole(req.user?.id);
-
-    if (!req.user || !req.user.id) {
+    if (!req.user?.id) {
       return res.status(401).json({
         success: false,
         message: "Потрібно авторизуватись",
       });
     }
 
-    if (!freshRole) {
-      return res.sendStatus(204);
-    }
-
-    req.user.role = freshRole;
-
     const userId = req.user.id;
-    const userRole = req.user.role;
     const teamId = typeof req.query.teamId === "string"
       ? req.query.teamId
       : "";
 
-    const validated = GetRemains.safeParse({ userId, teamId, userRole });
+    const validated = GetRemains.safeParse({ userId, teamId });
 
     if (!validated.success) {
       return res.status(400).json({
@@ -373,6 +381,19 @@ export const getUserRemains = async (
         errors: z.flattenError(validated.error),
       });
     }
+
+    const freshRole = await getCurrentUserRole(
+      userId,
+      validated.data.teamId
+    );
+    if (!freshRole) {
+      return res.status(403).json({
+        success: false,
+        message: "Користувач не є членом команди",
+      });
+    }
+
+    req.user.role = freshRole;
 
     const remains = await getRemainsService({
       userId: validated.data.userId,

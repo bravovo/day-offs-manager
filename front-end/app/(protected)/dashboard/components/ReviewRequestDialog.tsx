@@ -1,5 +1,4 @@
 import { Request } from "@/types/types";
-import { formatDateInput } from "@/utils/utils";
 
 export interface ReviewRequestDialogProps {
   open: boolean;
@@ -56,7 +55,7 @@ export default function ReviewRequestDialog({
                 name="startDate"
                 disabled
                 required
-                value={formatDateInput(new Date(request.startDate))}
+                value={new Date(request.startDate).toISOString().split("T")[0]}
                 className="w-full border border-zinc-400 focus:border-teal-950 rounded-md outline-none p-2"
               />
             </label>
@@ -68,7 +67,7 @@ export default function ReviewRequestDialog({
                 type="date"
                 name="endDate"
                 required
-                value={formatDateInput(new Date(request.endDate))}
+                value={new Date(request.endDate).toISOString().split("T")[0]}
                 className="w-full border border-zinc-400 focus:border-teal-950 rounded-md outline-none p-2"
               />
             </label>

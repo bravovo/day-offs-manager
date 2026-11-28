@@ -67,6 +67,30 @@ export function Teams({ teams, user }: TeamsProps) {
   const updateFieldErrors = Array.isArray(updateState.error)
     ? Object.assign({}, ...updateState.error)
     : {};
+  const visibleEditMembers = dialogData.members
+    .map((email) => {
+      const existingMember = teamToEdit?.members.find((teamMember) => {
+        const memberId = teamMember.memberId;
+        const memberEmail =
+          typeof memberId === "string" ? memberId : memberId.email;
+        return memberEmail.toLowerCase() === email.toLowerCase();
+      });
+
+      return { email, existingMember };
+    })
+    .filter(({ existingMember }) => {
+      if (
+        !existingMember ||
+        (existingMember.role !== "admin" && existingMember.role !== "super")
+      ) {
+        return true;
+      }
+
+      const memberId = existingMember.memberId;
+      const userId =
+        typeof memberId === "string" ? memberId : memberId._id;
+      return userId !== user._id;
+    });
 
   /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
@@ -263,7 +287,11 @@ export function Teams({ teams, user }: TeamsProps) {
                               maxDayOffs: team.maxOff,
                               maxSick: team.maxSick,
                               system: team.system,
-                              members: [],
+                              members: team.members.map((member) =>
+                                typeof member.memberId === "string"
+                                  ? member.memberId
+                                  : member.memberId.email
+                              ),
                             });
                             setShowUpdateErrors(false);
                             setEditTeamDialogOpen(true);
@@ -608,14 +636,39 @@ export function Teams({ teams, user }: TeamsProps) {
               <label className="flex flex-col gap-1">
                 Додати учасника (необов&apos;язково)
                 <div className="flex justify-between gap-3">
-                  {dialogData.members.map((member) => (
-                    <input
-                      key={member}
-                      type="hidden"
-                      name="members"
-                      value={member}
-                    />
-                  ))}
+                  {dialogData.members.map((member) => {
+                    const existingMember = teamToEdit.members.find(
+                      (teamMember) => {
+                        const memberId = teamMember.memberId;
+                        const email =
+                          typeof memberId === "string"
+                            ? memberId
+                            : memberId.email;
+                        return email.toLowerCase() === member.toLowerCase();
+                      }
+                    );
+                    const existingMemberId = existingMember?.memberId;
+                    const email =
+                      typeof existingMemberId === "string"
+                        ? existingMemberId
+                        : existingMemberId?.email;
+
+                    return (
+                      <input
+                        key={member}
+                        type="hidden"
+                        name="members"
+                        value={
+                          existingMember && email
+                            ? JSON.stringify({
+                                email,
+                                role: existingMember.role,
+                              })
+                            : member
+                        }
+                      />
+                    );
+                  })}
                   <input
                     id="edit-member-email"
                     type="email"
@@ -664,38 +717,40 @@ export function Teams({ teams, user }: TeamsProps) {
                     : MEMBER_EMAIL_REGEX_ERROR}
                 </p>
               )}
-              {dialogData.members.length > 0 && (
+              {visibleEditMembers.length > 0 && (
                 <div
                   className="flex flex-col gap-1 border border-teal-950 px-2 py-2 
                   font-semibold rounded-md"
                 >
                   Учасники
                   <ul className="flex flex-wrap gap-1 font-normal">
-                    {dialogData.members.map((member) => (
-                      <li
-                        key={member}
-                        className="flex w-fit items-center rounded-2xl bg-teal-950 p-0.5 text-white"
-                      >
-                        <span>{member}</span>
-                        <button
-                          type="button"
-                          className="text-white hover:text-red-400 cursor-pointer"
+                    {visibleEditMembers.map(({ email }) => {
+                      return (
+                        <li
+                          key={email}
+                          className="flex w-fit items-center rounded-2xl bg-teal-950 p-0.5 text-white"
                         >
-                          <X
-                            size={20}
+                          <span>{email}</span>
+                          <button
+                            type="button"
+                            className="text-white hover:text-red-400 cursor-pointer"
                             onClick={() => {
                               setDialogData((previous) => ({
                                 ...previous,
                                 members: previous.members.filter(
-                                  (currentMember) => currentMember !== member
+                                  (currentMember) => currentMember !== email
                                 ),
                               }));
                             }}
-                            className="transition-colors duration-200"
-                          />
-                        </button>
-                      </li>
-                    ))}
+                          >
+                            <X
+                              size={20}
+                              className="transition-colors duration-200"
+                            />
+                          </button>
+                        </li>
+                      );
+                    })}
                   </ul>
                 </div>
               )}

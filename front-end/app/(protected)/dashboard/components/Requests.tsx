@@ -70,7 +70,7 @@ export default function Requests({
   }, [createState.error]);
 
   useEffect(() => {
-    if (!createSubmitted || !createState.success) {
+    if (!createSubmitted || isCreatePending || !createState.success) {
       return;
     }
 
@@ -90,7 +90,7 @@ export default function Requests({
     setShowCreateErrors(false);
     setCreateDialogOpen(false);
     router.refresh();
-  }, [router, createState, createSubmitted]);
+  }, [router, createState, createSubmitted, isCreatePending]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -98,24 +98,25 @@ export default function Requests({
   }, [userRequests]);
 
   useEffect(() => {
-    if (!reviewSubmitted || !reviewState.success) {
+    if (!reviewSubmitted || isReviewPending) {
       return;
     }
 
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setReviewSubmitted(false);
-    setShowReviewError(false);
-    setReviewDialogOpen(false);
-    setReviewRequestData(null);
-    router.refresh();
-  }, [router, reviewState.success, reviewSubmitted]);
-
-  useEffect(() => {
-    if (reviewState.error) {
+    if (reviewState.success) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
+      setReviewSubmitted(false);
+      setShowReviewError(false);
+      setReviewDialogOpen(false);
+      setReviewRequestData(null);
+      router.refresh();
+      return;
+    }
+
+    if (reviewState.error) {
+      setReviewSubmitted(false);
       setShowReviewError(true);
     }
-  }, [reviewState.error]);
+  }, [router, reviewState, reviewSubmitted, isReviewPending]);
 
   const fieldErrors =
     createState.error && typeof createState.error === "object"
@@ -130,6 +131,10 @@ export default function Requests({
     ) ?? [];
 
   const openCreateDialog = () => {
+    if (isCreatePending || isSubmitting) {
+      return;
+    }
+
     setCreateSubmitted(false);
     setDialogData({
       status: "pending",
@@ -363,6 +368,10 @@ export default function Requests({
           <div
             className="fixed inset-0 z-50 flex items-center justify-center bg-gray-500/80 p-1.5 md:p-4"
             onClick={() => {
+              if (isCreatePending || isSubmitting) {
+                return;
+              }
+
               setShowCreateErrors(false);
               setCreateDialogOpen(false);
             }}
