@@ -180,10 +180,14 @@ export const getRequestService = async ({
   if (!member) {
     throw new ErrorExtended(404, "Запит не знайдено");
   }
+  const author = team.members.find(
+    (teamMember) => String(teamMember.memberId) === String(request.userId)
+  );
 
   if (
     String(request.userId) !== userId &&
-    !["super", "admin"].includes(member.role)
+    (!["super", "admin"].includes(member.role) ||
+      (member.role === "admin" && author?.role === "super"))
   ) {
     throw new ErrorExtended(404, "Запит не знайдено");
   }
@@ -358,6 +362,13 @@ export const patchMarkRequestService = async ({
     throw new ErrorExtended(404, "Помилка ідентифікації користувача");
   }
 
+  if (reviewerMember.role === "admin" && teamMember.role === "super") {
+    throw new ErrorExtended(
+      403,
+      "Адміністратор не може перевіряти запити супер-адміністраторів"
+    );
+  }
+
   if (request.status !== "pending") {
     if (
       request.status === newStatus &&
@@ -399,17 +410,69 @@ export const patchMarkRequestService = async ({
       updatedRequest = null;
       updatedTeamMember = null;
 
+      updatedRequest = await Request.findOneAndUpdate(
+        { _id: requestId, status: "pending" },
+        { status: newStatus, reviewedBy: reviewerId },
+        { returnDocument: "after", session }
+      );
+      if (!updatedRequest) {
+        return;
+      }
+
+      const transactionTeam = await Team.findOneAndUpdate(
+        {
+          _id: team._id,
+          members: {
+            $elemMatch: {
+              memberId: reviewerId,
+              role: { $in: ["super", "admin"] },
+            },
+          },
+        },
+        { $inc: { __v: 1 } },
+        { returnDocument: "after", session, timestamps: false }
+      );
+      if (!transactionTeam) {
+        throw new ErrorExtended(
+          403,
+          "Користувачу, що перевіряє запит, недозволено цієї дії"
+        );
+      }
+
+      const transactionReviewerMember = transactionTeam.members.find(
+        (member) => String(member.memberId) === String(reviewerId)
+      );
+      const transactionTeamMember = transactionTeam.members.find(
+        (member) => String(member.memberId) === String(request.userId)
+      );
+      if (!transactionReviewerMember || !transactionTeamMember) {
+        throw new ErrorExtended(404, "Помилка ідентифікації користувача");
+      }
+
+      if (
+        transactionReviewerMember.role === "admin" &&
+        (transactionTeamMember.role === "super" ||
+          String(request.userId) === String(reviewerId))
+      ) {
+        throw new ErrorExtended(
+          403,
+          transactionTeamMember.role === "super"
+            ? "Адміністратор не може перевіряти запити супер-адміністраторів"
+            : "Адміністратор не може перевіряти власний запит"
+        );
+      }
+
       if (shouldConsumeLeave) {
         const approvedLeaveUsed = await getApprovedLeaveUsed(
-          team._id,
-          teamMember.memberId,
+          transactionTeam._id,
+          transactionTeamMember.memberId,
           new Date(request.startDate).getUTCFullYear(),
           session,
           request._id
         );
         const availableDayOffs = getAvailableDayOffs(
-          team.maxOff,
-          team.system,
+          transactionTeam.maxOff,
+          transactionTeam.system,
           new Date(request.startDate)
         );
         const allowanceCheckPayload: IsAllowedToMakeRequestProps = {
@@ -418,7 +481,7 @@ export const patchMarkRequestService = async ({
           halfDay: Boolean(request.halfDay),
           type: request.type,
           maxOff: availableDayOffs,
-          maxSick: team.maxSick,
+          maxSick: transactionTeam.maxSick,
           day: approvedLeaveUsed.day,
           sick: approvedLeaveUsed.sick,
         };
@@ -431,34 +494,30 @@ export const patchMarkRequestService = async ({
         }
       }
 
-      updatedRequest = await Request.findOneAndUpdate(
-        { _id: requestId, status: "pending" },
-        { status: newStatus, reviewedBy: reviewerId },
-        { returnDocument: "after", session }
-      );
-      if (!updatedRequest) {
-        return;
-      }
-
       const balanceField = request.type === "day" ? "day" : "sick";
       updatedTeamMember =
         balanceDelta === 0
-          ? team
+          ? transactionTeam
           : await Team.findOneAndUpdate(
-              { _id: team._id },
+              {
+                _id: transactionTeam._id,
+                "members.memberId": transactionTeamMember.memberId,
+              },
               {
                 $inc: {
                   [`members.$[member].${balanceField}`]: balanceDelta,
                 },
               },
               {
-                arrayFilters: [{ "member.memberId": teamMember.memberId }],
+                arrayFilters: [
+                  { "member.memberId": transactionTeamMember.memberId },
+                ],
                 returnDocument: "after",
                 session,
               }
             );
       if (!updatedTeamMember) {
-        throw new ErrorExtended(500, "Помилка оновлення статусу запиту");
+        throw new ErrorExtended(404, "Помилка ідентифікації користувача");
       }
     });
   } finally {
@@ -529,12 +588,17 @@ export const getRemainsService = async ({
     throw new ErrorExtended(404, "Помилка ідентифікації користувача");
   }
 
+  const now = new Date();
   const approvedLeaveUsed = await getApprovedLeaveUsed(
     team._id,
     teamMember.memberId,
-    new Date().getUTCFullYear()
+    now.getUTCFullYear()
   );
-  const accumulatedDayOffs = getAvailableDayOffs(team.maxOff, team.system);
+  const accumulatedDayOffs = getAvailableDayOffs(
+    team.maxOff,
+    team.system,
+    now
+  );
 
   return {
     day: Math.max(0, accumulatedDayOffs - approvedLeaveUsed.day),

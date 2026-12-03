@@ -178,9 +178,10 @@ export const getRequests = async (
     }
 
     const { status, authorId, type, teamId } = req.query;
+    const isTeamScoped = typeof teamId === "string";
     const freshRole = await getCurrentUserRole(
       req.user.id,
-      typeof teamId === "string" ? teamId : undefined
+      isTeamScoped ? teamId : undefined
     );
 
     if (!freshRole) {
@@ -190,10 +191,12 @@ export const getRequests = async (
       });
     }
 
-    req.user.role = freshRole;
+    if (isTeamScoped) {
+      req.user.role = freshRole;
+    }
 
     const userId = req.user.id;
-    const userRole = req.user.role;
+    const userRole = freshRole;
 
     const validated = GetRequests.safeParse({ status, authorId, type, teamId });
 
@@ -206,6 +209,7 @@ export const getRequests = async (
     }
 
     if (
+      isTeamScoped &&
       !status &&
       !authorId &&
       !type &&
@@ -228,6 +232,7 @@ export const getRequests = async (
           !new mongoose.Types.ObjectId(data.authorId).equals(
             new mongoose.Types.ObjectId(userId)
           ) &&
+          isTeamScoped &&
           !["super", "admin"].includes(userRole)
         ) {
           return res.status(403).json({
@@ -241,7 +246,7 @@ export const getRequests = async (
           message: "Ідентифікатор користувача недійсний",
         });
       }
-    } else if (!["super", "admin"].includes(userRole)) {
+    } else if (isTeamScoped && !["super", "admin"].includes(userRole)) {
       return res.status(403).json({
         success: false,
         message: "Немає доступу для отримання даних",

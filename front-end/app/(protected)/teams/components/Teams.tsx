@@ -87,8 +87,7 @@ export function Teams({ teams, user }: TeamsProps) {
       }
 
       const memberId = existingMember.memberId;
-      const userId =
-        typeof memberId === "string" ? memberId : memberId._id;
+      const userId = typeof memberId === "string" ? memberId : memberId._id;
       return userId !== user._id;
     });
 
@@ -445,7 +444,7 @@ export function Teams({ teams, user }: TeamsProps) {
                       px-2 py-1 rounded-md transition-all cursor-pointer duration-200"
                     onClick={() => {
                       if (EMAIL_REGEX.test(memberEmail.trim())) {
-                        handleDialogDataChange("members", memberEmail);
+                        handleDialogDataChange("members", memberEmail.trim());
                         setShowMemberEmailError(false);
                         setMemberEmail("");
                       } else {
@@ -691,7 +690,7 @@ export function Teams({ teams, user }: TeamsProps) {
                       px-4 py-1 rounded-md transition-all cursor-pointer duration-200"
                     onClick={() => {
                       if (EMAIL_REGEX.test(memberEmail.trim())) {
-                        handleDialogDataChange("members", memberEmail);
+                        handleDialogDataChange("members", memberEmail.trim());
                         setShowMemberEmailError(false);
                         setMemberEmail("");
                       } else {

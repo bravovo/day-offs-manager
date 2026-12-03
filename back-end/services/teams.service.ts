@@ -190,7 +190,7 @@ export const updateTeamService = async (updatedTeam: Team, userId: string) => {
   updatedTeam.members = [...membersById.values()];
 
   const freshTeamData = await MongoTeam.updateOne(
-    { _id: team._id },
+    { _id: team._id, __v: team.__v },
     {
       $set: {
         title: updatedTeam.title,
@@ -199,11 +199,16 @@ export const updateTeamService = async (updatedTeam: Team, userId: string) => {
         system: updatedTeam.system,
         members: updatedTeam.members,
       },
+      $inc: { __v: 1 },
     }
   );
 
   if (freshTeamData.matchedCount === 0) {
-    throw new Error("Помилка оновлення команди");
+    const error: AppError = new Error(
+      "Команду змінено. Оновіть сторінку та повторіть спробу"
+    ) as AppError;
+    error.status = 409;
+    throw error;
   }
 
   return freshTeamData;
