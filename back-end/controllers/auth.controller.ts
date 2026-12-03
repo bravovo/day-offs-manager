@@ -168,11 +168,18 @@ export const getCurrentUser = async (
       });
     }
 
-    const user = await getCurrentUserService(req.user.id);
+    const teamIdParam =
+      typeof req.query.teamId === "string" ? req.query.teamId : undefined;
+    const { user, teamId, userRole } = await getCurrentUserService(
+      req.user.id,
+      teamIdParam
+    );
 
     return res.status(200).json({
       success: true,
       user,
+      teamId,
+      userRole,
     });
   } catch (error) {
     next(error);
