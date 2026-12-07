@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "@schedule-x/theme-default/dist/index.css";
 
 :root {
   --background: #ffffff;
@@ -9,4 +10,24 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
+}
+
+.sx-react-calendar-wrapper {
+  width: 100%;
+  height: 600px;
+  max-height: 85vh;
+}
+
+@media (max-width: 640px) {
+  .sx-react-calendar-wrapper {
+    height: 500px;
+  }
+}
+
+.sx__calendar-wrapper {
+  --sx-color-primary: #0f766e;
+  --sx-color-primary-container: #ccfbf1;
+  --sx-color-surface: #ffffff;
+  --sx-color-surface-container: #f8fafc;
+  --sx-color-outline-variant: #e4e4e7;
 }
