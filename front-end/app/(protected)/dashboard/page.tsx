@@ -59,6 +59,9 @@ export default async function DashboardPage({
   }
   const selectedUserData: CurrentUserResponse =
     await selectedUserResponse.json();
+  const canReviewRequests =
+    selectedUserData.userRole === "super" ||
+    selectedUserData.userRole === "admin";
 
   const userRequestsResponse = await authenticatedFetch(
     `${SERVER_URL}/v1/requests?teamId=${encodeURIComponent(selectedTeamId)}&authorId=${encodeURIComponent(userData.user._id)}`,
@@ -72,6 +75,24 @@ export default async function DashboardPage({
   if (userRequestsResponse.status === 204) return;
   const requestsData: RequestsResponse = await userRequestsResponse.json();
 
+  const approvedRequestsQuery = new URLSearchParams({
+    teamId: selectedTeamId,
+    status: "approved",
+  });
+  if (!canReviewRequests) {
+    approvedRequestsQuery.set("authorId", userData.user._id);
+  }
+
+  const approvedRequestsResponse = await authenticatedFetch(
+    `${SERVER_URL}/v1/requests?${approvedRequestsQuery.toString()}`,
+    { cache: "no-store" }
+  );
+  if (!approvedRequestsResponse.ok) {
+    throw new Error("Не вдалося завантажити календар відпусток");
+  }
+  const approvedRequestsData: RequestsResponse =
+    await approvedRequestsResponse.json();
+
   const remainsResponse = await authenticatedFetch(
     `${SERVER_URL}/v1/requests/remains?teamId=${encodeURIComponent(selectedTeamId)}`,
     { cache: "no-store" }
@@ -84,10 +105,6 @@ export default async function DashboardPage({
   const remainsData: RemainsResponse = await remainsResponse.json();
 
   let adminRequestsData: RequestsResponse | null = null;
-
-  const canReviewRequests =
-    selectedUserData.userRole === "super" ||
-    selectedUserData.userRole === "admin";
 
   if (canReviewRequests) {
     const adminRequestsResponse = await authenticatedFetch(
@@ -115,6 +132,7 @@ export default async function DashboardPage({
         userResponse={selectedUserData}
         canReviewRequests={canReviewRequests}
         adminRequests={canReviewRequests ? adminRequestsData!.requests : null}
+        approvedRequests={approvedRequestsData.requests}
         remains={remainsData.remains}
         teamId={selectedTeamId}
       />

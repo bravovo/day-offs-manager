@@ -13,6 +13,7 @@ import { useRouter } from "next/navigation";
 import { Loader, Plus } from "lucide-react";
 import { formatDateInput } from "@/utils/utils";
 import ReviewRequestDialog from "./ReviewRequestDialog";
+import ApprovedLeaveCalendar from "./ApprovedLeaveCalendar";
 
 export interface RequestsProps {
   userRequests: RequestsType;
@@ -20,6 +21,7 @@ export interface RequestsProps {
   canReviewRequests: boolean;
   userResponse: CurrentUserResponse;
   remains: Remains;
+  approvedRequests?: RequestsType;
   teamId?: string;
 }
 
@@ -29,6 +31,7 @@ export default function Requests({
   canReviewRequests,
   userResponse,
   remains,
+  approvedRequests,
   teamId,
 }: RequestsProps) {
   const router = useRouter();
@@ -173,6 +176,9 @@ export default function Requests({
             <p className="mt-1 text-3xl font-bold">{remains.sick}</p>
           </div>
         </div>
+        {approvedRequests && (
+          <ApprovedLeaveCalendar requests={approvedRequests} />
+        )}
         {canReviewRequests && adminRequests && (
           <div className="w-full">
             <div className="flex justify-between items-center gap-5">
