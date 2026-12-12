@@ -34,3 +34,12 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Testing
+
+- `pnpm test` runs the calendar component unit test.
+- `pnpm test:e2e` runs the Playwright browser tests and starts the front end.
+
+For E2E tests, start the back end with `DB_CONNECTION` pointing to a dedicated test database. Set `E2E_API_URL` to the backend API base URL (for example, `http://localhost:5000/api`). The tests create uniquely named users, teams, and requests, so do not point them at a shared development or production database.
+
+Install the Playwright browser once with `pnpm exec playwright install chromium`.
