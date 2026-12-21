@@ -7,10 +7,14 @@ import {
   createUserService,
   getCurrentUserService,
   loginUserService,
+  updateCurrentUserService,
 } from "../services/auth.service.ts";
 import { NODE_ENV } from "../configs/env.ts";
 import { generateAccessToken, verifyToken } from "../utils/jwt.ts";
-import { CreateUser } from "../validation/schemas/auth.schema.ts";
+import {
+  CreateUser,
+  UpdateUserProfile,
+} from "../validation/schemas/auth.schema.ts";
 
 export const postSignIn = async (
   req: Request,
@@ -180,6 +184,45 @@ export const getCurrentUser = async (
       user,
       teamId,
       userRole,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const patchCurrentUser = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    if (!req.user?.id) {
+      return res.status(401).json({
+        success: false,
+        message: "Потрібно авторизуватись",
+      });
+    }
+
+    const validated = UpdateUserProfile.safeParse(req.body);
+
+    if (!validated.success) {
+      const errors = validated.error.issues.map((issue) => ({
+        [issue.path[0]]: issue.message,
+      }));
+
+      return res.status(400).json({
+        success: false,
+        message: "Виправте помилки в даних",
+        errors,
+      });
+    }
+
+    const user = await updateCurrentUserService(req.user.id, validated.data);
+
+    return res.status(200).json({
+      success: true,
+      message: "Дані профілю успішно оновлено",
+      user,
     });
   } catch (error) {
     next(error);

@@ -120,6 +120,40 @@ export const getCurrentUserService = async (userId: string, teamId?: string) => 
   };
 };
 
+export const updateCurrentUserService = async (
+  userId: string,
+  profile: { firstName: string; lastName: string; gender: "male" | "female" | "" }
+) => {
+  const update =
+    profile.gender === ""
+      ? {
+          $set: {
+            firstName: profile.firstName,
+            lastName: profile.lastName,
+          },
+          $unset: { gender: 1 },
+        }
+      : {
+          $set: {
+            firstName: profile.firstName,
+            lastName: profile.lastName,
+            gender: profile.gender,
+          },
+        };
+  const user = await User.findByIdAndUpdate(userId, update, {
+    new: true,
+    runValidators: true,
+  }).select("firstName lastName email role gender");
+
+  if (!user) {
+    const error: AppError = new Error("Користувача не знайдено") as AppError;
+    error.status = 404;
+    throw error;
+  }
+
+  return user;
+};
+
 export const getCurrentUserRole = async (
   userId: string | undefined,
   teamId?: string
