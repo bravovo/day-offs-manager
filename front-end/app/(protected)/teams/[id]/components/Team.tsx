@@ -1,6 +1,10 @@
 "use client";
 
-import { deleteTeam, editTeam } from "@/app/(protected)/teams/teamActions";
+import {
+  deleteTeam,
+  editTeam,
+  leaveTeam,
+} from "@/app/(protected)/teams/teamActions";
 import { CurrentUser, EditTeam2, ExpandedTeamResponse } from "@/types/types";
 import { useActionState, useEffect, useState } from "react";
 import {
@@ -8,7 +12,7 @@ import {
   MEMBER_EMAIL_EMPTY_ERROR,
   MEMBER_EMAIL_REGEX_ERROR,
 } from "@/constants/constants";
-import { Trash } from "lucide-react";
+import { LogOut, Trash } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Loader } from "@/app/components/Loader/Loader";
 
@@ -26,14 +30,21 @@ export default function Team({
     (member) => member.memberId._id === user._id
   );
   const canEditTeam = currentMember?.role === "super";
+  const canLeaveTeam = Boolean(currentMember && !canEditTeam);
   const [updateState, editFormAction, isEditPending] = useActionState(
     editTeam,
     {}
   );
   const [confirmTeamDeleteDialogOpen, setConfirmTeamDeleteDialogOpen] =
     useState(false);
+  const [confirmTeamLeaveDialogOpen, setConfirmTeamLeaveDialogOpen] =
+    useState(false);
   const [deleteState, deleteFormAction, isDeletePending] = useActionState(
     deleteTeam,
+    {}
+  );
+  const [leaveState, leaveFormAction, isLeavePending] = useActionState(
+    leaveTeam,
     {}
   );
   const updateFieldErrors = Array.isArray(updateState.error)
@@ -61,6 +72,14 @@ export default function Team({
   }, [router, deleteState]);
 
   useEffect(() => {
+    if (!leaveState.success) {
+      return;
+    }
+
+    router.replace("/teams");
+  }, [router, leaveState]);
+
+  useEffect(() => {
     if (updateState.success) {
       router.refresh();
     }
@@ -82,13 +101,13 @@ export default function Team({
   useEffect(() => {
     document.body.classList.toggle(
       "overflow-hidden",
-      confirmTeamDeleteDialogOpen
+      confirmTeamDeleteDialogOpen || confirmTeamLeaveDialogOpen
     );
 
     return () => {
       document.body.classList.remove("overflow-hidden");
     };
-  }, [confirmTeamDeleteDialogOpen]);
+  }, [confirmTeamDeleteDialogOpen, confirmTeamLeaveDialogOpen]);
 
   const handleFormDataChange = (type: string, value: string | number) => {
     if (type in formData) {
@@ -104,9 +123,22 @@ export default function Team({
     <div
       className={`flex ${canEditTeam && "flex-1"} flex-col items-center bg-zinc-50`}
     >
-      {(isEditPending || isDeletePending) && <Loader />}
+      {(isEditPending || isDeletePending || isLeavePending) && <Loader />}
       <div className="flex w-full max-w-4xl flex-1 flex-col items-center gap-4 bg-white py-6 sm:items-start">
-        <h1 className="text-2xl font-bold">{team.title}</h1>
+        <div className="flex w-full items-center justify-between gap-2">
+          <h1 className="text-2xl font-bold">{team.title}</h1>
+          {canLeaveTeam && (
+            <button
+              type="button"
+              className="flex items-center gap-2 rounded-md bg-red-900 px-3 py-2 font-bold text-white hover:bg-red-800 disabled:opacity-50"
+              disabled={isLeavePending}
+              onClick={() => setConfirmTeamLeaveDialogOpen(true)}
+            >
+              <LogOut size={18} />
+              Покинути команду
+            </button>
+          )}
+        </div>
         {!canEditTeam ? null : (
           <section className="w-full rounded-md bg-teal-950 p-1 md:p-3 text-white">
             <form
@@ -483,6 +515,53 @@ export default function Team({
                   disabled={isDeletePending}
                 >
                   {isDeletePending ? "Видалення..." : "Видалити"}
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {confirmTeamLeaveDialogOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-gray-500/80 p-1.5 md:p-4"
+          onClick={() => setConfirmTeamLeaveDialogOpen(false)}
+        >
+          <form
+            action={leaveFormAction}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="leave-team-dialog-title"
+            className="w-full md:w-100 min-w-0 flex flex-col gap-2 border-none rounded-2xl bg-white"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <input type="hidden" name="id" value={team._id} />
+            <div className="w-full min-w-0 px-4 md:px-7 py-4 flex flex-col gap-5">
+              <strong id="leave-team-dialog-title">
+                Ви впевнені, що хочете покинути команду?
+              </strong>
+
+              {typeof leaveState.error === "string" && (
+                <p className="font-bold text-red-600" role="alert">
+                  {leaveState.error}
+                </p>
+              )}
+
+              <div className="flex gap-1 justify-between">
+                <button
+                  type="button"
+                  className="mt-2 h-10 border-none bg-teal-950 hover:bg-teal-800 text-white rounded-xl px-1 md:px-3 py-1 transition-all cursor-pointer duration-500"
+                  disabled={isLeavePending}
+                  onClick={() => setConfirmTeamLeaveDialogOpen(false)}
+                >
+                  Скасувати
+                </button>
+                <button
+                  type="submit"
+                  className="mt-2 h-10 border-none bg-red-900 hover:bg-red-800 text-white rounded-xl px-1 md:px-3 py-1 transition-all cursor-pointer duration-500"
+                  disabled={isLeavePending}
+                >
+                  {isLeavePending ? "Вихід..." : "Покинути"}
                 </button>
               </div>
             </div>

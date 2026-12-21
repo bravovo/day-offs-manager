@@ -75,6 +75,68 @@ test.describe("Редагування команди", () => {
   });
 });
 
+test.describe("Вихід з команди", () => {
+  test("Дозволяє учаснику покинути команду зі списку", async ({
+    page,
+    request,
+  }) => {
+    const owner = await createUser(request);
+    const member = await createUser(request);
+    const team = await createTeam(request, owner, [member.email]);
+    await loginInBrowser(page, member);
+    await page.getByRole("link", { name: "Команди" }).click();
+
+    const teamItem = page.getByRole("listitem").filter({ hasText: team.title });
+    await teamItem
+      .getByRole("button", { name: `Покинути команду ${team.title}` })
+      .click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Покинути" })
+      .click();
+
+    await expect(teamItem).toHaveCount(0);
+    const teamsResponse = await request.get(apiUrl("teams"), {
+      headers: { Authorization: `Bearer ${member.accessToken}` },
+    });
+    expect(teamsResponse).toBeOK();
+    const teamsData: { teams: Array<{ _id: string }> } =
+      await teamsResponse.json();
+    expect(teamsData.teams).toHaveLength(0);
+  });
+
+  test("Не дозволяє суперадміністратору покинути команду", async ({
+    page,
+    request,
+  }) => {
+    const owner = await createUser(request);
+    const team = await createTeam(request, owner);
+    await loginInBrowser(page, owner);
+    await page.getByRole("link", { name: "Команди" }).click();
+
+    const teamItem = page.getByRole("listitem").filter({ hasText: team.title });
+    await expect(
+      teamItem.getByRole("button", {
+        name: `Покинути команду ${team.title}`,
+      })
+    ).toHaveCount(0);
+
+    const leaveResponse = await request.delete(
+      apiUrl(`teams/${team.id}/members/me`),
+      { headers: { Authorization: `Bearer ${owner.accessToken}` } }
+    );
+    expect(leaveResponse.status()).toBe(403);
+
+    const teamsResponse = await request.get(apiUrl("teams"), {
+      headers: { Authorization: `Bearer ${owner.accessToken}` },
+    });
+    expect(teamsResponse).toBeOK();
+    const teamsData: { teams: Array<{ _id: string }> } =
+      await teamsResponse.json();
+    expect(teamsData.teams.map(({ _id }) => _id)).toContain(team.id);
+  });
+});
+
 test.describe("Створення запиту", () => {
   test("Створює запит з валідними датами", async ({ page, request }) => {
     const owner = await createUser(request);

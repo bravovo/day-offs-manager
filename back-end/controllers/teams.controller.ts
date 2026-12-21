@@ -5,6 +5,7 @@ import {
   deleteTeamService,
   getTeamService,
   getSuperAdminTeamsService,
+  leaveTeamService,
   updateTeamService,
 } from "../services/teams.service.ts";
 import type { Team, TeamMember } from "../types/types.ts";
@@ -301,6 +302,36 @@ export const deleteTeamController = async (
     }
 
     await deleteTeamService(teamId, id);
+
+    return res.sendStatus(204);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const leaveTeamController = async (
+  req: Request<{ teamId: string }>,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    if (!req.user?.id) {
+      return res.status(401).json({
+        success: false,
+        message: "Потрібно авторизуватись",
+      });
+    }
+
+    const { teamId } = req.params;
+
+    if (!teamId) {
+      return res.status(400).json({
+        success: false,
+        message: "Ідентифікатора команди не надано",
+      });
+    }
+
+    await leaveTeamService(teamId, req.user.id);
 
     return res.sendStatus(204);
   } catch (error) {
