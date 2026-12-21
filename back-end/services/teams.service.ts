@@ -214,6 +214,59 @@ export const updateTeamService = async (updatedTeam: Team, userId: string) => {
   return freshTeamData;
 };
 
+export const leaveTeamService = async (teamId: string, userId: string) => {
+  const team = mongoose.isValidObjectId(teamId)
+    ? await MongoTeam.findById(teamId)
+    : null;
+
+  if (!team) {
+    const error: AppError = new Error("Команду не знайдено") as AppError;
+    error.status = 404;
+    throw error;
+  }
+
+  const member = team.members.find(
+    (teamMember) => String(teamMember.memberId) === userId
+  );
+
+  if (!member) {
+    const error: AppError = new Error("Команду не знайдено") as AppError;
+    error.status = 404;
+    throw error;
+  }
+
+  if (member.role === "super") {
+    const error: AppError = new Error(
+      "Суперадміністратор не може покинути команду"
+    ) as AppError;
+    error.status = 403;
+    throw error;
+  }
+
+  const memberId = new mongoose.Types.ObjectId(userId);
+  const result = await MongoTeam.updateOne(
+    {
+      _id: team._id,
+      __v: team.__v,
+      members: { $elemMatch: { memberId, role: { $ne: "super" } } },
+    },
+    {
+      $pull: { members: { memberId } },
+      $inc: { __v: 1 },
+    }
+  );
+
+  if (result.matchedCount === 0) {
+    const error: AppError = new Error(
+      "Команду змінено. Оновіть сторінку та повторіть спробу"
+    ) as AppError;
+    error.status = 409;
+    throw error;
+  }
+
+  return result;
+};
+
 export const deleteTeamService = async (teamId: string, userId: string) => {
   const team = mongoose.isValidObjectId(teamId)
     ? await MongoTeam.findById(teamId)

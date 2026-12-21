@@ -7,6 +7,7 @@ import {
   createTeam,
   deleteTeam,
   editTeam,
+  leaveTeam,
 } from "@/app/(protected)/teams/teamActions";
 import {
   EMAIL_REGEX,
@@ -14,7 +15,7 @@ import {
   MEMBER_EMAIL_REGEX_ERROR,
 } from "@/constants/constants";
 import { useRouter } from "next/navigation";
-import { Plus, Settings, Trash, X } from "lucide-react";
+import { LogOut, Plus, Settings, Trash, X } from "lucide-react";
 import Link from "next/link";
 
 export interface TeamsProps {
@@ -36,7 +37,10 @@ export function Teams({ teams, user }: TeamsProps) {
   const [editTeamDialogOpen, setEditTeamDialogOpen] = useState(false);
   const [confirmTeamDeleteDialogOpen, setConfirmTeamDeleteDialogOpen] =
     useState(false);
+  const [confirmTeamLeaveDialogOpen, setConfirmTeamLeaveDialogOpen] =
+    useState(false);
   const [teamToDelete, setTeamToDelete] = useState<string | null>(null);
+  const [teamToLeave, setTeamToLeave] = useState<string | null>(null);
   const [teamToEdit, setTeamToEdit] = useState(teams[0]);
   const [state, formAction, isPending] = useActionState(createTeam, {});
   const [updateState, editFormAction, isEditPending] = useActionState(
@@ -47,9 +51,14 @@ export function Teams({ teams, user }: TeamsProps) {
     deleteTeam,
     {}
   );
+  const [leaveState, leaveFormAction, isLeavePending] = useActionState(
+    leaveTeam,
+    {}
+  );
   const [showCreateErrors, setShowCreateErrors] = useState(false);
   const [showUpdateErrors, setShowUpdateErrors] = useState(false);
   const [showDeleteErrors, setShowDeleteErrors] = useState(false);
+  const [showLeaveErrors, setShowLeaveErrors] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [dialogData, setDialogData] = useState<CreateTeam>({
     id: undefined,
@@ -164,19 +173,45 @@ export function Teams({ teams, user }: TeamsProps) {
   }, [router, deleteState]);
 
   useEffect(() => {
+    if (leaveState.error) {
+      setShowLeaveErrors(true);
+    }
+  }, [leaveState.error]);
+
+  useEffect(() => {
+    if (!leaveState.success) {
+      return;
+    }
+
+    setIsRefreshing(true);
+    setShowLeaveErrors(false);
+    setConfirmTeamLeaveDialogOpen(false);
+    setTeamToLeave(null);
+    router.refresh();
+  }, [router, leaveState]);
+
+  useEffect(() => {
     setIsRefreshing(false);
   }, [teams]);
 
   useEffect(() => {
     const isDialogOpen =
-      createTeamDialogOpen || editTeamDialogOpen || confirmTeamDeleteDialogOpen;
+      createTeamDialogOpen ||
+      editTeamDialogOpen ||
+      confirmTeamDeleteDialogOpen ||
+      confirmTeamLeaveDialogOpen;
 
     document.body.classList.toggle("overflow-hidden", isDialogOpen);
 
     return () => {
       document.body.classList.remove("overflow-hidden");
     };
-  }, [createTeamDialogOpen, editTeamDialogOpen, confirmTeamDeleteDialogOpen]);
+  }, [
+    createTeamDialogOpen,
+    editTeamDialogOpen,
+    confirmTeamDeleteDialogOpen,
+    confirmTeamLeaveDialogOpen,
+  ]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   const openCreateDialog = () => {
@@ -215,7 +250,7 @@ export function Teams({ teams, user }: TeamsProps) {
 
   return (
     <div className="flex flex-1 flex-col items-center bg-zinc-50">
-      {(isPending || isRefreshing) && <Loader />}
+      {(isPending || isRefreshing || isLeavePending) && <Loader />}
       <div className="flex w-full max-w-4xl flex-1 flex-col items-center gap-4 bg-white py-16 sm:items-start">
         <div className="w-full flex justify-between items-center">
           <h1 className="text-2xl font-bold">Ваші команди</h1>
@@ -262,6 +297,21 @@ export function Teams({ teams, user }: TeamsProps) {
                     </p>
                   </Link>
                   <div className="flex gap-1">
+                    {!isTeamSuper(team) && (
+                      <button
+                        type="button"
+                        aria-label={`Покинути команду ${team.title}`}
+                        className="bg-red-900 hover:bg-red-800 text-white font-bold px-2 py-2
+                          rounded-md transition-all cursor-pointer duration-200"
+                        onClick={() => {
+                          setShowLeaveErrors(false);
+                          setTeamToLeave(team._id);
+                          setConfirmTeamLeaveDialogOpen(true);
+                        }}
+                      >
+                        <LogOut />
+                      </button>
+                    )}
                     {isTeamSuper(team) && (
                       <>
                         <button
@@ -818,6 +868,61 @@ export function Teams({ teams, user }: TeamsProps) {
                   disabled={isDeletePending}
                 >
                   {isDeletePending ? "Видалення..." : "Видалити"}
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {teamToLeave && confirmTeamLeaveDialogOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-gray-500/80 p-1.5 md:p-4"
+          onClick={() => {
+            setShowLeaveErrors(false);
+            setConfirmTeamLeaveDialogOpen(false);
+            setTeamToLeave(null);
+          }}
+        >
+          <form
+            action={leaveFormAction}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="leave-team-dialog-title"
+            className="w-full md:w-100 min-w-0 flex flex-col gap-2 border-none rounded-2xl bg-white"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <input type="hidden" name="id" value={teamToLeave} />
+            <div className="w-full min-w-0 px-4 md:px-7 py-4 flex flex-col gap-5">
+              <strong id="leave-team-dialog-title">
+                Ви впевнені, що хочете покинути команду?
+              </strong>
+
+              {showLeaveErrors && typeof leaveState.error === "string" && (
+                <p className="font-bold text-red-600" role="alert">
+                  {leaveState.error}
+                </p>
+              )}
+
+              <div className="flex gap-1 justify-between">
+                <button
+                  type="button"
+                  className="mt-2 h-10 border-none bg-teal-950 hover:bg-teal-800 text-white rounded-xl px-3 py-1 transition-all cursor-pointer duration-500"
+                  disabled={isLeavePending}
+                  onClick={() => {
+                    setShowLeaveErrors(false);
+                    setConfirmTeamLeaveDialogOpen(false);
+                    setTeamToLeave(null);
+                  }}
+                >
+                  Скасувати
+                </button>
+                <button
+                  type="submit"
+                  className="mt-2 h-10 border-none bg-red-900 hover:bg-red-800 text-white rounded-xl px-3 py-1 transition-all cursor-pointer duration-500"
+                  disabled={isLeavePending}
+                >
+                  {isLeavePending ? "Вихід..." : "Покинути"}
                 </button>
               </div>
             </div>

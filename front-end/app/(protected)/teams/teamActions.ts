@@ -190,3 +190,36 @@ export async function deleteTeam(
 
   return { success: true };
 }
+
+export async function leaveTeam(
+  _previousState: FormAction,
+  formData: FormData
+): Promise<FormAction> {
+  const id = formData.get("id");
+
+  if (typeof id !== "string" || !id.trim()) {
+    return {
+      error: "Помилка виходу з команди",
+    };
+  }
+
+  try {
+    const response = await authenticatedFetch(
+      `${SERVER_URL}/v1/teams/${encodeURIComponent(id)}/members/me`,
+      {
+        method: "DELETE",
+      }
+    );
+
+    if (!response.ok) {
+      const data: { message?: string } = await response.json();
+      return {
+        error: data.message || "Помилка виходу з команди",
+      };
+    }
+  } catch {
+    return { error: "Помилка з'єднання" };
+  }
+
+  return { success: true };
+}

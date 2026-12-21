@@ -3,6 +3,7 @@ import {
   deleteTeamController,
   getTeamController,
   getUserTeamsController,
+  leaveTeamController,
   postTeamController,
   updateTeamController,
 } from "../controllers/teams.controller.ts";
@@ -16,6 +17,8 @@ router.get("/", getUserTeamsController);
 router.get("/:teamId", getTeamController);
 
 router.put("/:teamId", updateTeamController);
+
+router.delete("/:teamId/members/me", leaveTeamController);
 
 router.delete("/:teamId", deleteTeamController);
 
