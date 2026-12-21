@@ -176,7 +176,7 @@ export function Teams({ teams, user }: TeamsProps) {
     if (leaveState.error) {
       setShowLeaveErrors(true);
     }
-  }, [leaveState.error]);
+  }, [leaveState]);
 
   useEffect(() => {
     if (!leaveState.success) {
