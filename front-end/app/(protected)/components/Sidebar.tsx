@@ -11,6 +11,7 @@ type NavigationItem = {
 const navigationItems: NavigationItem[] = [
   { href: "/dashboard", label: "Робоче середовище" },
   { href: "/teams", label: "Команди" },
+  { href: "/profile", label: "Профіль" },
 ];
 
 export default function Sidebar({ hasTeam }: { hasTeam: boolean }) {
