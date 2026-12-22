@@ -21,6 +21,11 @@ type PendingMember = {
   role: "admin" | "worker";
 };
 
+type TeamFormData = Omit<EditTeam2, "maxDayOffs" | "maxSick"> & {
+  maxDayOffs: number | "";
+  maxSick: number | "";
+};
+
 export default function Team({
   team,
   user,
@@ -51,7 +56,7 @@ export default function Team({
     ? Object.assign({}, ...updateState.error)
     : {};
 
-  const [formData, setFormData] = useState<EditTeam2>({
+  const [formData, setFormData] = useState<TeamFormData>({
     id: team._id,
     title: team.title,
     maxDayOffs: team.maxOff,
@@ -176,13 +181,17 @@ export default function Team({
                       name="maxDayOffs"
                       min={0}
                       required
-                      value={formData.maxDayOffs < 0 ? 0 : formData.maxDayOffs}
+                      value={
+                        formData.maxDayOffs !== "" && formData.maxDayOffs < 0
+                          ? 0
+                          : formData.maxDayOffs
+                      }
                       onChange={(e) => {
                         e.preventDefault();
 
                         handleFormDataChange(
                           "maxDayOffs",
-                          Number(e.target.value)
+                          e.target.value === "" ? "" : Number(e.target.value)
                         );
                       }}
                       className="w-full border border-zinc-400 rounded-md outline-none p-2"
@@ -200,11 +209,18 @@ export default function Team({
                       name="maxSick"
                       min={0}
                       required
-                      value={formData.maxSick < 0 ? 0 : formData.maxSick}
+                      value={
+                        formData.maxSick !== "" && formData.maxSick < 0
+                          ? 0
+                          : formData.maxSick
+                      }
                       onChange={(e) => {
                         e.preventDefault();
 
-                        handleFormDataChange("maxSick", Number(e.target.value));
+                        handleFormDataChange(
+                          "maxSick",
+                          e.target.value === "" ? "" : Number(e.target.value)
+                        );
                       }}
                       className="w-full border border-zinc-400 rounded-md outline-none p-2"
                     />

@@ -23,6 +23,11 @@ export interface TeamsProps {
   user: CurrentUser;
 }
 
+type TeamDialogData = Omit<CreateTeam, "maxDayOffs" | "maxSick"> & {
+  maxDayOffs: number | "";
+  maxSick: number | "";
+};
+
 export function Teams({ teams, user }: TeamsProps) {
   const router = useRouter();
   const isTeamSuper = (team: Team) =>
@@ -60,11 +65,11 @@ export function Teams({ teams, user }: TeamsProps) {
   const [showDeleteErrors, setShowDeleteErrors] = useState(false);
   const [showLeaveErrors, setShowLeaveErrors] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [dialogData, setDialogData] = useState<CreateTeam>({
+  const [dialogData, setDialogData] = useState<TeamDialogData>({
     id: undefined,
     title: "",
-    maxDayOffs: 0,
-    maxSick: 0,
+    maxDayOffs: "",
+    maxSick: "",
     system: "all-in",
     members: [],
   });
@@ -128,8 +133,8 @@ export function Teams({ teams, user }: TeamsProps) {
     setDialogData({
       id: undefined,
       title: "",
-      maxDayOffs: 0,
-      maxSick: 0,
+      maxDayOffs: "",
+      maxSick: "",
       system: "all-in",
       members: [],
     });
@@ -149,8 +154,8 @@ export function Teams({ teams, user }: TeamsProps) {
     setDialogData({
       id: undefined,
       title: "",
-      maxDayOffs: 0,
-      maxSick: 0,
+      maxDayOffs: "",
+      maxSick: "",
       system: "all-in",
       members: [],
     });
@@ -400,14 +405,17 @@ export function Teams({ teams, user }: TeamsProps) {
                     min={0}
                     required
                     value={
-                      dialogData.maxDayOffs < 0 ? 0 : dialogData.maxDayOffs
+                      dialogData.maxDayOffs !== "" &&
+                      dialogData.maxDayOffs < 0
+                        ? 0
+                        : dialogData.maxDayOffs
                     }
                     onChange={(e) => {
                       e.preventDefault();
 
                       handleDialogDataChange(
                         "maxDayOffs",
-                        Number(e.target.value)
+                        e.target.value === "" ? "" : Number(e.target.value)
                       );
                     }}
                     className="w-full border border-zinc-400 focus:border-teal-950 rounded-md outline-none p-2"
@@ -425,11 +433,18 @@ export function Teams({ teams, user }: TeamsProps) {
                     name="maxSick"
                     min={0}
                     required
-                    value={dialogData.maxSick < 0 ? 0 : dialogData.maxSick}
+                    value={
+                      dialogData.maxSick !== "" && dialogData.maxSick < 0
+                        ? 0
+                        : dialogData.maxSick
+                    }
                     onChange={(e) => {
                       e.preventDefault();
 
-                      handleDialogDataChange("maxSick", Number(e.target.value));
+                      handleDialogDataChange(
+                        "maxSick",
+                        e.target.value === "" ? "" : Number(e.target.value)
+                      );
                     }}
                     className="w-full border border-zinc-400 focus:border-teal-950 rounded-md outline-none p-2"
                   />
@@ -619,14 +634,17 @@ export function Teams({ teams, user }: TeamsProps) {
                     min={0}
                     required
                     value={
-                      dialogData.maxDayOffs < 0 ? 0 : dialogData.maxDayOffs
+                      dialogData.maxDayOffs !== "" &&
+                      dialogData.maxDayOffs < 0
+                        ? 0
+                        : dialogData.maxDayOffs
                     }
                     onChange={(e) => {
                       e.preventDefault();
 
                       handleDialogDataChange(
                         "maxDayOffs",
-                        Number(e.target.value)
+                        e.target.value === "" ? "" : Number(e.target.value)
                       );
                     }}
                     className="w-full border border-zinc-400 focus:border-teal-950 rounded-md outline-none p-2"
@@ -644,11 +662,18 @@ export function Teams({ teams, user }: TeamsProps) {
                     name="maxSick"
                     min={0}
                     required
-                    value={dialogData.maxSick < 0 ? 0 : dialogData.maxSick}
+                    value={
+                      dialogData.maxSick !== "" && dialogData.maxSick < 0
+                        ? 0
+                        : dialogData.maxSick
+                    }
                     onChange={(e) => {
                       e.preventDefault();
 
-                      handleDialogDataChange("maxSick", Number(e.target.value));
+                      handleDialogDataChange(
+                        "maxSick",
+                        e.target.value === "" ? "" : Number(e.target.value)
+                      );
                     }}
                     className="w-full border border-zinc-400 focus:border-teal-950 rounded-md outline-none p-2"
                   />
