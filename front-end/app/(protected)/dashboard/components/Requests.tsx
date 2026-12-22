@@ -323,6 +323,11 @@ export default function Requests({
                           </span>
                         )}
                       </div>
+                      {req.status === "pending" && (
+                        <span className="mt-1 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">
+                          Очікує погодження
+                        </span>
+                      )}
                       <div className="mt-1 text-xs font-bold">
                         {req.reviewedBy &&
                           (String(req.reviewedBy._id) ===
