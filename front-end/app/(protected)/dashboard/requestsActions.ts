@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { SERVER_URL } from "@/configs/env";
 import { authenticatedFetch } from "@/lib/auth";
 import * as z from "zod";
@@ -8,6 +9,11 @@ import { DateValidationSchema } from "./requestsValidation";
 export interface FormAction {
   error?: string | Record<string, string>;
   success?: boolean;
+}
+
+function revalidateRequestPages(teamId: string) {
+  revalidatePath("/dashboard");
+  revalidatePath(`/teams/${encodeURIComponent(teamId)}`);
 }
 
 export async function createRequest(
@@ -114,6 +120,7 @@ export async function createRequest(
     return { error: "Помилка з'єднання" };
   }
 
+  revalidateRequestPages(validated.data.teamId);
   return { success: true };
 }
 
@@ -123,8 +130,14 @@ export async function reviewRequest(
 ): Promise<FormAction> {
   const requestId = formData.get("requestId");
   const decision = formData.get("decision");
+  const teamId = formData.get("teamId");
 
-  if (typeof requestId !== "string" || typeof decision !== "string") {
+  if (
+    typeof requestId !== "string" ||
+    typeof decision !== "string" ||
+    typeof teamId !== "string" ||
+    !teamId.trim()
+  ) {
     return { error: "Некоректні дані запиту" };
   }
 
@@ -152,5 +165,6 @@ export async function reviewRequest(
     return { error: "Помилка з'єднання" };
   }
 
+  revalidateRequestPages(teamId);
   return { success: true };
 }

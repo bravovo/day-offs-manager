@@ -9,7 +9,7 @@ import {
 } from "@/types/types";
 import { useActionState, useEffect, useState, useTransition } from "react";
 import { createRequest, reviewRequest } from "../requestsActions";
-import { useRouter } from "next/navigation";
+import { Toast } from "@/app/components/Toast/Toast";
 import { Loader, Plus } from "lucide-react";
 import { formatDateInput } from "@/utils/utils";
 import ReviewRequestDialog from "./ReviewRequestDialog";
@@ -34,7 +34,6 @@ export default function Requests({
   approvedRequests,
   teamId,
 }: RequestsProps) {
-  const router = useRouter();
   const [createState, formAction, isCreatePending] = useActionState(
     createRequest,
     {}
@@ -54,6 +53,10 @@ export default function Requests({
   const [createSubmitted, setCreateSubmitted] = useState(false);
   const [showReviewError, setShowReviewError] = useState(false);
   const [reviewSubmitted, setReviewSubmitted] = useState(false);
+  const [reviewDecision, setReviewDecision] = useState<
+    "approved" | "rejected" | null
+  >(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [dialogData, setDialogData] = useState<DialogRequest>({
     status: "pending",
     type: "day",
@@ -92,8 +95,8 @@ export default function Requests({
     });
     setShowCreateErrors(false);
     setCreateDialogOpen(false);
-    router.refresh();
-  }, [router, createState, createSubmitted, isCreatePending]);
+    setSuccessMessage("Запит успішно створено");
+  }, [createState, createSubmitted, isCreatePending]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -111,15 +114,19 @@ export default function Requests({
       setShowReviewError(false);
       setReviewDialogOpen(false);
       setReviewRequestData(null);
-      router.refresh();
+      setSuccessMessage(
+        reviewDecision === "approved" ? "Запит погоджено" : "Запит відхилено"
+      );
+      setReviewDecision(null);
       return;
     }
 
     if (reviewState.error) {
       setReviewSubmitted(false);
+      setReviewDecision(null);
       setShowReviewError(true);
     }
-  }, [router, reviewState, reviewSubmitted, isReviewPending]);
+  }, [reviewState, reviewSubmitted, isReviewPending, reviewDecision]);
 
   const fieldErrors =
     createState.error && typeof createState.error === "object"
@@ -165,6 +172,13 @@ export default function Requests({
   return (
     <div className="flex flex-1 flex-col items-center bg-zinc-50">
       {(isCreatePending || isRefreshing) && <Loader />}
+      {successMessage && (
+        <Toast
+          message={successMessage}
+          variant="success"
+          onClose={() => setSuccessMessage(null)}
+        />
+      )}
       <div className="flex w-full max-w-4xl flex-1 flex-col items-center gap-4 pb-4 bg-white sm:items-start">
         <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="rounded-xl bg-teal-900 p-4 text-white">
@@ -541,12 +555,19 @@ export default function Requests({
             action={(formData) => {
               setShowReviewError(false);
               setReviewSubmitted(true);
+              const decision = formData.get("decision");
+              setReviewDecision(
+                decision === "approved" || decision === "rejected"
+                  ? decision
+                  : null
+              );
               reviewAction(formData);
             }}
             isPending={isReviewPending}
             onClose={() => {
               setShowReviewError(false);
               setReviewSubmitted(false);
+              setReviewDecision(null);
               setReviewDialogOpen(false);
               setReviewRequestData(null);
             }}
