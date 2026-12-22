@@ -564,6 +564,7 @@ export default function Requests({
               reviewAction(formData);
             }}
             isPending={isReviewPending}
+            pendingDecision={reviewDecision}
             onClose={() => {
               setShowReviewError(false);
               setReviewSubmitted(false);
