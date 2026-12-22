@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LayoutDashboard, UserRound, UsersRound } from "lucide-react";
 
 import { logout } from "@/lib/logout";
 import LogoutButton from "./LogoutButton";
@@ -6,12 +7,17 @@ import LogoutButton from "./LogoutButton";
 type NavigationItem = {
   href: string;
   label: string;
+  icon: typeof LayoutDashboard;
 };
 
 const navigationItems: NavigationItem[] = [
-  { href: "/dashboard", label: "Робоче середовище" },
-  { href: "/teams", label: "Команди" },
-  { href: "/profile", label: "Профіль" },
+  {
+    href: "/dashboard",
+    label: "Робоче середовище",
+    icon: LayoutDashboard,
+  },
+  { href: "/teams", label: "Команди", icon: UsersRound },
+  { href: "/profile", label: "Профіль", icon: UserRound },
 ];
 
 export default function Sidebar({ hasTeam }: { hasTeam: boolean }) {
@@ -29,12 +35,15 @@ export default function Sidebar({ hasTeam }: { hasTeam: boolean }) {
           {visibleNavigationItems.map((item) => (
             <li key={item.href}>
               <Link
+                aria-label={item.label}
+                title={item.label}
                 href={item.href}
-                className="block px-2 py-2.5 rounded-md md:rounded-none text-center text-xs font-bold 
-                  bg-teal-800 hover:bg-teal-700 text-white transition-colors duration-200 
-                    md:px-3 md:text-left md:text-sm"
+                className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-md px-2 py-2.5
+                  text-xs font-bold text-white transition-colors duration-200 hover:bg-teal-700
+                  md:justify-start md:rounded-none md:px-3 md:text-sm"
               >
-                {item.label}
+                <item.icon aria-hidden="true" size={20} />
+                <span className="hidden md:inline">{item.label}</span>
               </Link>
             </li>
           ))}

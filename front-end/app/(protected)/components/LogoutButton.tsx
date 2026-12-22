@@ -1,18 +1,22 @@
 "use client";
 
 import { useFormStatus } from "react-dom";
+import { LogOut } from "lucide-react";
 
 function SubmitButton() {
   const { pending } = useFormStatus();
 
   return (
     <button
-      className="cursor-pointer text-md font-bold bg-red-900 rounded-xl px-2 py-2 w-30
-       hover:bg-red-800 transition-colors duration-200 disabled:cursor-wait disabled:opacity-70"
+      aria-label={pending ? "Вихід..." : "Вийти"}
+      className="flex h-11 w-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-red-900
+       px-2 py-2 text-md font-bold transition-colors duration-200 hover:bg-red-800
+       disabled:cursor-wait disabled:opacity-70 md:h-auto md:w-30"
       disabled={pending}
       type="submit"
     >
-      {pending ? "Вихід..." : "Вийти"}
+      <LogOut aria-hidden="true" size={20} />
+      <span className="hidden md:inline">{pending ? "Вихід..." : "Вийти"}</span>
     </button>
   );
 }
