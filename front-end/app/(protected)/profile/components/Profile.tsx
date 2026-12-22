@@ -50,6 +50,7 @@ export default function Profile({
         <Toast
           message={toastMessage}
           variant={state.error ? "error" : "success"}
+          notificationId={state}
           onClose={() => setDismissedState(state)}
         />
       )}

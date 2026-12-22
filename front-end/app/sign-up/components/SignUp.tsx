@@ -42,6 +42,7 @@ export default function SignUp() {
         <Toast
           message={toastMessage}
           variant="error"
+          notificationId={state}
           onClose={() => setDismissedState(state)}
         />
       )}

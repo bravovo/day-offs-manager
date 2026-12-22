@@ -7,7 +7,13 @@ import {
   Request,
   Requests as RequestsType,
 } from "@/types/types";
-import { useActionState, useEffect, useState, useTransition } from "react";
+import {
+  useActionState,
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import { createRequest, reviewRequest } from "../requestsActions";
 import { Toast } from "@/app/components/Toast/Toast";
 import { Loader, Plus } from "lucide-react";
@@ -56,7 +62,11 @@ export default function Requests({
   const [reviewDecision, setReviewDecision] = useState<
     "approved" | "rejected" | null
   >(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [successNotification, setSuccessNotification] = useState<{
+    id: number;
+    message: string;
+  } | null>(null);
+  const successNotificationId = useRef(0);
   const [dialogData, setDialogData] = useState<DialogRequest>({
     status: "pending",
     type: "day",
@@ -95,7 +105,10 @@ export default function Requests({
     });
     setShowCreateErrors(false);
     setCreateDialogOpen(false);
-    setSuccessMessage("Запит успішно створено");
+    setSuccessNotification({
+      id: ++successNotificationId.current,
+      message: "Запит успішно створено",
+    });
   }, [createState, createSubmitted, isCreatePending]);
 
   useEffect(() => {
@@ -114,9 +127,11 @@ export default function Requests({
       setShowReviewError(false);
       setReviewDialogOpen(false);
       setReviewRequestData(null);
-      setSuccessMessage(
-        reviewDecision === "approved" ? "Запит погоджено" : "Запит відхилено"
-      );
+      setSuccessNotification({
+        id: ++successNotificationId.current,
+        message:
+          reviewDecision === "approved" ? "Запит погоджено" : "Запит відхилено",
+      });
       setReviewDecision(null);
       return;
     }
@@ -172,11 +187,12 @@ export default function Requests({
   return (
     <div className="flex flex-1 flex-col items-center bg-zinc-50">
       {(isCreatePending || isRefreshing) && <Loader />}
-      {successMessage && (
+      {successNotification && (
         <Toast
-          message={successMessage}
+          message={successNotification.message}
           variant="success"
-          onClose={() => setSuccessMessage(null)}
+          notificationId={successNotification.id}
+          onClose={() => setSuccessNotification(null)}
         />
       )}
       <div className="flex w-full max-w-4xl flex-1 flex-col items-center gap-4 pb-4 bg-white sm:items-start">

@@ -35,6 +35,7 @@ export default function Login({
         <Toast
           message="Акаунт успішно створено"
           variant="success"
+          notificationId="account-created"
           onClose={() => setShowAccountCreated(false)}
         />
       )}
@@ -42,6 +43,7 @@ export default function Login({
         <Toast
           message={state.error}
           variant="error"
+          notificationId={state}
           onClose={() => setDismissedState(state)}
         />
       )}
