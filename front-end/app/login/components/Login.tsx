@@ -1,6 +1,7 @@
 "use client";
 
 import { Loader } from "@/app/components/Loader/Loader";
+import { PasswordInput } from "@/app/components/PasswordInput/PasswordInput";
 import { Toast } from "@/app/components/Toast/Toast";
 import { login } from "@/app/login/actions";
 import Link from "next/link";
@@ -58,6 +59,7 @@ export default function Login({
             <label htmlFor="email" className="flex flex-col gap-1">
               Електронна пошта
               <input
+                id="email"
                 type="text"
                 name="email"
                 required
@@ -72,17 +74,12 @@ export default function Login({
             </label>
             <label htmlFor="password" className="flex flex-col gap-1">
               Пароль
-              <input
-                type="password"
+              <PasswordInput
+                id="password"
                 name="password"
                 required
                 value={formData.password}
-                onChange={(e) => {
-                  e.preventDefault();
-
-                  handleFormDataChange("password", e.target.value);
-                }}
-                className="border border-zinc-400 focus:border-teal-950 rounded-md outline-none p-2"
+                onChange={(value) => handleFormDataChange("password", value)}
               />
             </label>
 

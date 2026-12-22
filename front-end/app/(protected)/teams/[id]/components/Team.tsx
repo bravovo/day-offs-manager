@@ -292,6 +292,7 @@ export default function Team({
                     />
                     <button
                       type="button"
+                      aria-label="Додати учасника"
                       className="bg-white hover:bg-gray-300 text-black font-bold 
                       px-4 py-1 rounded-md transition-all cursor-pointer duration-200"
                       onClick={() => {
@@ -391,6 +392,7 @@ export default function Team({
                               </label>
                               <button
                                 type="button"
+                                aria-label={`Видалити учасника ${member.memberId.email}`}
                                 className="bg-red-900 hover:bg-red-800 text-white font-bold px-2 py-2 
                       rounded-md transition-all cursor-pointer duration-200"
                                 onClick={() => {
@@ -445,6 +447,7 @@ export default function Team({
                             </label>
                             <button
                               type="button"
+                              aria-label={`Видалити учасника ${member.email}`}
                               className="bg-red-900 hover:bg-red-800 text-white font-bold px-2 py-2 rounded-md"
                               onClick={() =>
                                 setPendingMembers((previous) =>

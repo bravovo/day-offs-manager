@@ -260,6 +260,8 @@ export function Teams({ teams, user }: TeamsProps) {
         <div className="w-full flex justify-between items-center">
           <h1 className="text-2xl font-bold">Ваші команди</h1>
           <button
+            type="button"
+            aria-label="Створити команду"
             className="bg-teal-800 hover:bg-teal-700 text-white font-bold px-2 py-2 
                       rounded-md transition-all cursor-pointer duration-200 content-end"
             onClick={openCreateDialog}
@@ -320,6 +322,8 @@ export function Teams({ teams, user }: TeamsProps) {
                     {isTeamSuper(team) && (
                       <>
                         <button
+                          type="button"
+                          aria-label={`Видалити команду ${team.title}`}
                           className="bg-red-900 hover:bg-red-800 text-white font-bold px-2 py-2 
                           rounded-md transition-all cursor-pointer duration-200"
                           onClick={() => {
@@ -331,6 +335,8 @@ export function Teams({ teams, user }: TeamsProps) {
                           <Trash />
                         </button>
                         <button
+                          type="button"
+                          aria-label={`Редагувати команду ${team.title}`}
                           className="bg-teal-900 hover:bg-teal-700 text-white font-bold px-2 py-2 
                           rounded-md transition-all cursor-pointer duration-200"
                           onClick={() => {
@@ -505,6 +511,7 @@ export function Teams({ teams, user }: TeamsProps) {
                   />
                   <button
                     type="button"
+                    aria-label="Додати учасника"
                     className="bg-teal-950 hover:bg-teal-800 text-white font-bold 
                       px-2 py-1 rounded-md transition-all cursor-pointer duration-200"
                     onClick={() => {
@@ -550,6 +557,7 @@ export function Teams({ teams, user }: TeamsProps) {
                         <span>{member}</span>
                         <button
                           type="button"
+                          aria-label={`Видалити учасника ${member}`}
                           className="text-white hover:text-red-400 cursor-pointer"
                         >
                           <X
@@ -761,6 +769,7 @@ export function Teams({ teams, user }: TeamsProps) {
                   />
                   <button
                     type="button"
+                    aria-label="Додати учасника"
                     className="bg-teal-950 hover:bg-teal-800 text-white font-bold 
                       px-4 py-1 rounded-md transition-all cursor-pointer duration-200"
                     onClick={() => {
@@ -807,6 +816,7 @@ export function Teams({ teams, user }: TeamsProps) {
                           <span>{email}</span>
                           <button
                             type="button"
+                            aria-label={`Видалити учасника ${email}`}
                             className="text-white hover:text-red-400 cursor-pointer"
                             onClick={() => {
                               setDialogData((previous) => ({

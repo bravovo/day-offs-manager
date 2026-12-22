@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { signUp } from "@/app/sign-up/actions";
 import { Loader } from "@/app/components/Loader/Loader";
+import { PasswordInput } from "@/app/components/PasswordInput/PasswordInput";
 import { Toast } from "@/app/components/Toast/Toast";
 import Link from "next/link";
 
@@ -59,6 +60,7 @@ export default function SignUp() {
             <label htmlFor="email" className="flex flex-col gap-1">
               Електронна пошта
               <input
+                id="email"
                 required
                 type="text"
                 name="email"
@@ -76,6 +78,7 @@ export default function SignUp() {
             <label htmlFor="firstName" className="flex flex-col gap-1">
               Ім&apos;я
               <input
+                id="firstName"
                 required
                 type="text"
                 name="firstName"
@@ -93,6 +96,7 @@ export default function SignUp() {
             <label htmlFor="lastName" className="flex flex-col gap-1">
               Прізвище
               <input
+                id="lastName"
                 required
                 type="text"
                 name="lastName"
@@ -109,16 +113,12 @@ export default function SignUp() {
             </label>
             <label htmlFor="password" className="flex flex-col gap-1">
               Пароль
-              <input
-                required
-                type="password"
+              <PasswordInput
+                id="password"
                 name="password"
+                required
                 value={formData["password"]}
-                onChange={(e) => {
-                  e.preventDefault();
-                  handleFormDataChange("password", e.target.value);
-                }}
-                className="border border-zinc-400 focus:border-teal-950 rounded-md outline-none p-2"
+                onChange={(value) => handleFormDataChange("password", value)}
               />
               {fieldErrors.password && (
                 <p className="text-xs text-red-600">{fieldErrors.password}</p>
@@ -126,16 +126,14 @@ export default function SignUp() {
             </label>
             <label htmlFor="passwordConfirm" className="flex flex-col gap-1">
               Підтвердження паролю
-              <input
-                required
-                type="password"
+              <PasswordInput
+                id="passwordConfirm"
                 name="passwordConfirm"
+                required
                 value={formData["confirmPassword"]}
-                onChange={(e) => {
-                  e.preventDefault();
-                  handleFormDataChange("confirmPassword", e.target.value);
-                }}
-                className="border border-zinc-400 focus:border-teal-950 rounded-md outline-none p-2"
+                onChange={(value) =>
+                  handleFormDataChange("confirmPassword", value)
+                }
               />
               {fieldErrors.confirmPassword && (
                 <p className="text-xs text-red-600">

@@ -274,6 +274,8 @@ export default function Requests({
             <h2 className="text-xl font-bold">Ваші запити</h2>{" "}
             {userRequests.length > 0 && (
               <button
+                type="button"
+                aria-label="Створити запит"
                 className="bg-teal-800 hover:bg-teal-700 text-white font-bold px-2 py-2 
                       rounded-md transition-all cursor-pointer duration-200"
                 onClick={openCreateDialog}
