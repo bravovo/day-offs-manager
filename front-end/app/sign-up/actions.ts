@@ -69,5 +69,5 @@ export async function signUp(
     return { error: "Помилка з'єднання" };
   }
 
-  redirect("/login");
+  redirect("/login?accountCreated=1");
 }

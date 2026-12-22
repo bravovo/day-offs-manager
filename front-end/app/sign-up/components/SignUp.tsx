@@ -3,15 +3,21 @@
 import { useActionState, useState } from "react";
 import { signUp } from "@/app/sign-up/actions";
 import { Loader } from "@/app/components/Loader/Loader";
+import { PasswordInput } from "@/app/components/PasswordInput/PasswordInput";
+import { Toast } from "@/app/components/Toast/Toast";
+import Link from "next/link";
 
 export default function SignUp() {
   const [state, formAction, isPending] = useActionState(signUp, {
     error: undefined,
     success: undefined,
   });
+  const [dismissedState, setDismissedState] = useState(state);
   const fieldErrors = Array.isArray(state.error)
     ? Object.assign({}, ...state.error)
     : {};
+  const toastMessage =
+    typeof state.error === "string" ? state.error : "Виправте помилки";
 
   const [formData, setFormData] = useState({
     email: "",
@@ -32,6 +38,14 @@ export default function SignUp() {
   return (
     <div className="flex flex-col flex-1 items-center justify-center font-sans bg-teal-950">
       {isPending && <Loader />}
+      {state.error && state !== dismissedState && (
+        <Toast
+          message={toastMessage}
+          variant="error"
+          notificationId={state}
+          onClose={() => setDismissedState(state)}
+        />
+      )}
       <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-center px-1">
         <form
           action={formAction}
@@ -47,6 +61,7 @@ export default function SignUp() {
             <label htmlFor="email" className="flex flex-col gap-1">
               Електронна пошта
               <input
+                id="email"
                 required
                 type="text"
                 name="email"
@@ -64,6 +79,7 @@ export default function SignUp() {
             <label htmlFor="firstName" className="flex flex-col gap-1">
               Ім&apos;я
               <input
+                id="firstName"
                 required
                 type="text"
                 name="firstName"
@@ -81,6 +97,7 @@ export default function SignUp() {
             <label htmlFor="lastName" className="flex flex-col gap-1">
               Прізвище
               <input
+                id="lastName"
                 required
                 type="text"
                 name="lastName"
@@ -97,16 +114,12 @@ export default function SignUp() {
             </label>
             <label htmlFor="password" className="flex flex-col gap-1">
               Пароль
-              <input
-                required
-                type="password"
+              <PasswordInput
+                id="password"
                 name="password"
+                required
                 value={formData["password"]}
-                onChange={(e) => {
-                  e.preventDefault();
-                  handleFormDataChange("password", e.target.value);
-                }}
-                className="border border-zinc-400 focus:border-teal-950 rounded-md outline-none p-2"
+                onChange={(value) => handleFormDataChange("password", value)}
               />
               {fieldErrors.password && (
                 <p className="text-xs text-red-600">{fieldErrors.password}</p>
@@ -114,16 +127,14 @@ export default function SignUp() {
             </label>
             <label htmlFor="passwordConfirm" className="flex flex-col gap-1">
               Підтвердження паролю
-              <input
-                required
-                type="password"
+              <PasswordInput
+                id="passwordConfirm"
                 name="passwordConfirm"
+                required
                 value={formData["confirmPassword"]}
-                onChange={(e) => {
-                  e.preventDefault();
-                  handleFormDataChange("confirmPassword", e.target.value);
-                }}
-                className="border border-zinc-400 focus:border-teal-950 rounded-md outline-none p-2"
+                onChange={(value) =>
+                  handleFormDataChange("confirmPassword", value)
+                }
               />
               {fieldErrors.confirmPassword && (
                 <p className="text-xs text-red-600">
@@ -132,19 +143,18 @@ export default function SignUp() {
               )}
             </label>
 
-            <button
-              type="submit"
-              className="mt-2 h-10 border-none bg-teal-950 hover:bg-teal-800 text-white rounded-xl 
+            <div className="w-full flex flex-col gap-2">
+              <button
+                type="submit"
+                className="mt-2 h-10 border-none bg-teal-950 hover:bg-teal-800 text-white rounded-xl
                 px-3 py-1 transition-all cursor-pointer duration-500"
-            >
-              Створити акаунт
-            </button>
-            {state.error && typeof state.error === "string" && (
-              <p className="font-bold text-red-600">{state.error}</p>
-            )}
-            {state.error && typeof state.error !== "string" && (
-              <p className="font-bold text-red-600">Виправте помилки</p>
-            )}
+              >
+                Створити акаунт
+              </button>
+              <Link href={"/login"} className="hover:underline self-center">
+                Вже маєте акаунт?
+              </Link>
+            </div>
           </div>
         </form>
       </main>

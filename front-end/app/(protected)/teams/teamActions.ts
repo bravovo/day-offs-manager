@@ -8,13 +8,20 @@ export interface FormAction {
   success?: boolean;
 }
 
+function parseIntegerField(formData: FormData, name: string): number {
+  const value = formData.get(name);
+  return typeof value === "string" && value.trim() !== ""
+    ? Number(value)
+    : Number.NaN;
+}
+
 export async function createTeam(
   _previousState: FormAction,
   formData: FormData
 ): Promise<FormAction> {
   const title = formData.get("title");
-  const maxDayOffs = Number(formData.get("maxDayOffs"));
-  const maxSick = Number(formData.get("maxSick"));
+  const maxDayOffs = parseIntegerField(formData, "maxDayOffs");
+  const maxSick = parseIntegerField(formData, "maxSick");
   const system = formData.get("system");
   const members = formData
     .getAll("members")
@@ -75,8 +82,8 @@ export async function editTeam(
 ): Promise<FormAction> {
   const id = formData.get("id");
   const title = formData.get("title");
-  const maxDayOffs = Number(formData.get("maxDayOffs"));
-  const maxSick = Number(formData.get("maxSick"));
+  const maxDayOffs = parseIntegerField(formData, "maxDayOffs");
+  const maxSick = parseIntegerField(formData, "maxSick");
   const system = formData.get("system");
   const members = formData.getAll("members").flatMap((member) => {
     if (typeof member !== "string") {

@@ -6,6 +6,12 @@ export const metadata: Metadata = {
   description: "Увійдіть у свій акаунт для керування відпустками",
 };
 
-export default function LoginPageContainer() {
-  return <Login />;
+export default async function LoginPageContainer({
+  searchParams,
+}: {
+  searchParams: Promise<{ accountCreated?: string }>;
+}) {
+  const { accountCreated } = await searchParams;
+
+  return <Login accountCreated={accountCreated === "1"} />;
 }

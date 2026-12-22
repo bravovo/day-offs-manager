@@ -7,9 +7,15 @@ import {
   Request,
   Requests as RequestsType,
 } from "@/types/types";
-import { useActionState, useEffect, useState, useTransition } from "react";
+import {
+  useActionState,
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import { createRequest, reviewRequest } from "../requestsActions";
-import { useRouter } from "next/navigation";
+import { Toast } from "@/app/components/Toast/Toast";
 import { Loader, Plus } from "lucide-react";
 import { formatDateInput } from "@/utils/utils";
 import ReviewRequestDialog from "./ReviewRequestDialog";
@@ -34,7 +40,6 @@ export default function Requests({
   approvedRequests,
   teamId,
 }: RequestsProps) {
-  const router = useRouter();
   const [createState, formAction, isCreatePending] = useActionState(
     createRequest,
     {}
@@ -54,6 +59,14 @@ export default function Requests({
   const [createSubmitted, setCreateSubmitted] = useState(false);
   const [showReviewError, setShowReviewError] = useState(false);
   const [reviewSubmitted, setReviewSubmitted] = useState(false);
+  const [reviewDecision, setReviewDecision] = useState<
+    "approved" | "rejected" | null
+  >(null);
+  const [successNotification, setSuccessNotification] = useState<{
+    id: number;
+    message: string;
+  } | null>(null);
+  const successNotificationId = useRef(0);
   const [dialogData, setDialogData] = useState<DialogRequest>({
     status: "pending",
     type: "day",
@@ -92,8 +105,11 @@ export default function Requests({
     });
     setShowCreateErrors(false);
     setCreateDialogOpen(false);
-    router.refresh();
-  }, [router, createState, createSubmitted, isCreatePending]);
+    setSuccessNotification({
+      id: ++successNotificationId.current,
+      message: "Запит успішно створено",
+    });
+  }, [createState, createSubmitted, isCreatePending]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -111,15 +127,21 @@ export default function Requests({
       setShowReviewError(false);
       setReviewDialogOpen(false);
       setReviewRequestData(null);
-      router.refresh();
+      setSuccessNotification({
+        id: ++successNotificationId.current,
+        message:
+          reviewDecision === "approved" ? "Запит погоджено" : "Запит відхилено",
+      });
+      setReviewDecision(null);
       return;
     }
 
     if (reviewState.error) {
       setReviewSubmitted(false);
+      setReviewDecision(null);
       setShowReviewError(true);
     }
-  }, [router, reviewState, reviewSubmitted, isReviewPending]);
+  }, [reviewState, reviewSubmitted, isReviewPending, reviewDecision]);
 
   const fieldErrors =
     createState.error && typeof createState.error === "object"
@@ -165,6 +187,14 @@ export default function Requests({
   return (
     <div className="flex flex-1 flex-col items-center bg-zinc-50">
       {(isCreatePending || isRefreshing) && <Loader />}
+      {successNotification && (
+        <Toast
+          message={successNotification.message}
+          variant="success"
+          notificationId={successNotification.id}
+          onClose={() => setSuccessNotification(null)}
+        />
+      )}
       <div className="flex w-full max-w-4xl flex-1 flex-col items-center gap-4 pb-4 bg-white sm:items-start">
         <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="rounded-xl bg-teal-900 p-4 text-white">
@@ -274,6 +304,8 @@ export default function Requests({
             <h2 className="text-xl font-bold">Ваші запити</h2>{" "}
             {userRequests.length > 0 && (
               <button
+                type="button"
+                aria-label="Створити запит"
                 className="bg-teal-800 hover:bg-teal-700 text-white font-bold px-2 py-2 
                       rounded-md transition-all cursor-pointer duration-200"
                 onClick={openCreateDialog}
@@ -321,6 +353,11 @@ export default function Requests({
                           </span>
                         )}
                       </div>
+                      {req.status === "pending" && (
+                        <span className="mt-1 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">
+                          Очікує погодження
+                        </span>
+                      )}
                       <div className="mt-1 text-xs font-bold">
                         {req.reviewedBy &&
                           (String(req.reviewedBy._id) ===
@@ -534,12 +571,20 @@ export default function Requests({
             action={(formData) => {
               setShowReviewError(false);
               setReviewSubmitted(true);
+              const decision = formData.get("decision");
+              setReviewDecision(
+                decision === "approved" || decision === "rejected"
+                  ? decision
+                  : null
+              );
               reviewAction(formData);
             }}
             isPending={isReviewPending}
+            pendingDecision={reviewDecision}
             onClose={() => {
               setShowReviewError(false);
               setReviewSubmitted(false);
+              setReviewDecision(null);
               setReviewDialogOpen(false);
               setReviewRequestData(null);
             }}

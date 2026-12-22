@@ -4,6 +4,7 @@ export interface ReviewRequestDialogProps {
   open: boolean;
   action: ((formData: FormData) => void) | undefined;
   isPending: boolean;
+  pendingDecision: "approved" | "rejected" | null;
   onClose: () => void;
   canReviewRequest: boolean;
   request: Request;
@@ -14,6 +15,7 @@ export default function ReviewRequestDialog({
   open,
   action,
   isPending,
+  pendingDecision,
   onClose,
   canReviewRequest,
   request,
@@ -98,21 +100,27 @@ export default function ReviewRequestDialog({
                 type="submit"
                 name="decision"
                 value="rejected"
+                aria-busy={isPending && pendingDecision === "rejected"}
                 className="mt-2 h-10 border-none bg-red-500 hover:bg-red-700 text-white rounded-xl 
                   px-3 py-1 transition-all cursor-pointer duration-500"
                 disabled={isPending}
               >
-                {isPending ? "Відхилення..." : "Відхилити"}
+                {isPending && pendingDecision === "rejected"
+                  ? "Відхилення..."
+                  : "Відхилити"}
               </button>
               <button
                 type="submit"
                 name="decision"
                 value="approved"
+                aria-busy={isPending && pendingDecision === "approved"}
                 className="mt-2 h-10 border-none bg-green-700 hover:bg-green-900 text-white rounded-xl 
                   px-3 py-1 transition-all cursor-pointer duration-500"
                 disabled={isPending}
               >
-                {isPending ? "Погодження..." : "Погодити"}
+                {isPending && pendingDecision === "approved"
+                  ? "Погодження..."
+                  : "Погодити"}
               </button>
             </div>
           </div>

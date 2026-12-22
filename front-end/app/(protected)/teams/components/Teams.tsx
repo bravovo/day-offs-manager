@@ -23,6 +23,11 @@ export interface TeamsProps {
   user: CurrentUser;
 }
 
+type TeamDialogData = Omit<CreateTeam, "maxDayOffs" | "maxSick"> & {
+  maxDayOffs: number | "";
+  maxSick: number | "";
+};
+
 export function Teams({ teams, user }: TeamsProps) {
   const router = useRouter();
   const isTeamSuper = (team: Team) =>
@@ -60,11 +65,11 @@ export function Teams({ teams, user }: TeamsProps) {
   const [showDeleteErrors, setShowDeleteErrors] = useState(false);
   const [showLeaveErrors, setShowLeaveErrors] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [dialogData, setDialogData] = useState<CreateTeam>({
+  const [dialogData, setDialogData] = useState<TeamDialogData>({
     id: undefined,
     title: "",
-    maxDayOffs: 0,
-    maxSick: 0,
+    maxDayOffs: "",
+    maxSick: "",
     system: "all-in",
     members: [],
   });
@@ -128,8 +133,8 @@ export function Teams({ teams, user }: TeamsProps) {
     setDialogData({
       id: undefined,
       title: "",
-      maxDayOffs: 0,
-      maxSick: 0,
+      maxDayOffs: "",
+      maxSick: "",
       system: "all-in",
       members: [],
     });
@@ -149,8 +154,8 @@ export function Teams({ teams, user }: TeamsProps) {
     setDialogData({
       id: undefined,
       title: "",
-      maxDayOffs: 0,
-      maxSick: 0,
+      maxDayOffs: "",
+      maxSick: "",
       system: "all-in",
       members: [],
     });
@@ -255,6 +260,8 @@ export function Teams({ teams, user }: TeamsProps) {
         <div className="w-full flex justify-between items-center">
           <h1 className="text-2xl font-bold">Ваші команди</h1>
           <button
+            type="button"
+            aria-label="Створити команду"
             className="bg-teal-800 hover:bg-teal-700 text-white font-bold px-2 py-2 
                       rounded-md transition-all cursor-pointer duration-200 content-end"
             onClick={openCreateDialog}
@@ -315,6 +322,8 @@ export function Teams({ teams, user }: TeamsProps) {
                     {isTeamSuper(team) && (
                       <>
                         <button
+                          type="button"
+                          aria-label={`Видалити команду ${team.title}`}
                           className="bg-red-900 hover:bg-red-800 text-white font-bold px-2 py-2 
                           rounded-md transition-all cursor-pointer duration-200"
                           onClick={() => {
@@ -326,6 +335,8 @@ export function Teams({ teams, user }: TeamsProps) {
                           <Trash />
                         </button>
                         <button
+                          type="button"
+                          aria-label={`Редагувати команду ${team.title}`}
                           className="bg-teal-900 hover:bg-teal-700 text-white font-bold px-2 py-2 
                           rounded-md transition-all cursor-pointer duration-200"
                           onClick={() => {
@@ -400,14 +411,17 @@ export function Teams({ teams, user }: TeamsProps) {
                     min={0}
                     required
                     value={
-                      dialogData.maxDayOffs < 0 ? 0 : dialogData.maxDayOffs
+                      dialogData.maxDayOffs !== "" &&
+                      dialogData.maxDayOffs < 0
+                        ? 0
+                        : dialogData.maxDayOffs
                     }
                     onChange={(e) => {
                       e.preventDefault();
 
                       handleDialogDataChange(
                         "maxDayOffs",
-                        Number(e.target.value)
+                        e.target.value === "" ? "" : Number(e.target.value)
                       );
                     }}
                     className="w-full border border-zinc-400 focus:border-teal-950 rounded-md outline-none p-2"
@@ -425,11 +439,18 @@ export function Teams({ teams, user }: TeamsProps) {
                     name="maxSick"
                     min={0}
                     required
-                    value={dialogData.maxSick < 0 ? 0 : dialogData.maxSick}
+                    value={
+                      dialogData.maxSick !== "" && dialogData.maxSick < 0
+                        ? 0
+                        : dialogData.maxSick
+                    }
                     onChange={(e) => {
                       e.preventDefault();
 
-                      handleDialogDataChange("maxSick", Number(e.target.value));
+                      handleDialogDataChange(
+                        "maxSick",
+                        e.target.value === "" ? "" : Number(e.target.value)
+                      );
                     }}
                     className="w-full border border-zinc-400 focus:border-teal-950 rounded-md outline-none p-2"
                   />
@@ -490,6 +511,7 @@ export function Teams({ teams, user }: TeamsProps) {
                   />
                   <button
                     type="button"
+                    aria-label="Додати учасника"
                     className="bg-teal-950 hover:bg-teal-800 text-white font-bold 
                       px-2 py-1 rounded-md transition-all cursor-pointer duration-200"
                     onClick={() => {
@@ -535,6 +557,7 @@ export function Teams({ teams, user }: TeamsProps) {
                         <span>{member}</span>
                         <button
                           type="button"
+                          aria-label={`Видалити учасника ${member}`}
                           className="text-white hover:text-red-400 cursor-pointer"
                         >
                           <X
@@ -619,14 +642,17 @@ export function Teams({ teams, user }: TeamsProps) {
                     min={0}
                     required
                     value={
-                      dialogData.maxDayOffs < 0 ? 0 : dialogData.maxDayOffs
+                      dialogData.maxDayOffs !== "" &&
+                      dialogData.maxDayOffs < 0
+                        ? 0
+                        : dialogData.maxDayOffs
                     }
                     onChange={(e) => {
                       e.preventDefault();
 
                       handleDialogDataChange(
                         "maxDayOffs",
-                        Number(e.target.value)
+                        e.target.value === "" ? "" : Number(e.target.value)
                       );
                     }}
                     className="w-full border border-zinc-400 focus:border-teal-950 rounded-md outline-none p-2"
@@ -644,11 +670,18 @@ export function Teams({ teams, user }: TeamsProps) {
                     name="maxSick"
                     min={0}
                     required
-                    value={dialogData.maxSick < 0 ? 0 : dialogData.maxSick}
+                    value={
+                      dialogData.maxSick !== "" && dialogData.maxSick < 0
+                        ? 0
+                        : dialogData.maxSick
+                    }
                     onChange={(e) => {
                       e.preventDefault();
 
-                      handleDialogDataChange("maxSick", Number(e.target.value));
+                      handleDialogDataChange(
+                        "maxSick",
+                        e.target.value === "" ? "" : Number(e.target.value)
+                      );
                     }}
                     className="w-full border border-zinc-400 focus:border-teal-950 rounded-md outline-none p-2"
                   />
@@ -736,6 +769,7 @@ export function Teams({ teams, user }: TeamsProps) {
                   />
                   <button
                     type="button"
+                    aria-label="Додати учасника"
                     className="bg-teal-950 hover:bg-teal-800 text-white font-bold 
                       px-4 py-1 rounded-md transition-all cursor-pointer duration-200"
                     onClick={() => {
@@ -782,6 +816,7 @@ export function Teams({ teams, user }: TeamsProps) {
                           <span>{email}</span>
                           <button
                             type="button"
+                            aria-label={`Видалити учасника ${email}`}
                             className="text-white hover:text-red-400 cursor-pointer"
                             onClick={() => {
                               setDialogData((previous) => ({
