@@ -3,15 +3,20 @@
 import { useActionState, useState } from "react";
 import { signUp } from "@/app/sign-up/actions";
 import { Loader } from "@/app/components/Loader/Loader";
+import { Toast } from "@/app/components/Toast/Toast";
+import Link from "next/link";
 
 export default function SignUp() {
   const [state, formAction, isPending] = useActionState(signUp, {
     error: undefined,
     success: undefined,
   });
+  const [dismissedState, setDismissedState] = useState(state);
   const fieldErrors = Array.isArray(state.error)
     ? Object.assign({}, ...state.error)
     : {};
+  const toastMessage =
+    typeof state.error === "string" ? state.error : "Виправте помилки";
 
   const [formData, setFormData] = useState({
     email: "",
@@ -32,6 +37,13 @@ export default function SignUp() {
   return (
     <div className="flex flex-col flex-1 items-center justify-center font-sans bg-teal-950">
       {isPending && <Loader />}
+      {state.error && state !== dismissedState && (
+        <Toast
+          message={toastMessage}
+          variant="error"
+          onClose={() => setDismissedState(state)}
+        />
+      )}
       <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-center px-1">
         <form
           action={formAction}
@@ -132,19 +144,18 @@ export default function SignUp() {
               )}
             </label>
 
-            <button
-              type="submit"
-              className="mt-2 h-10 border-none bg-teal-950 hover:bg-teal-800 text-white rounded-xl 
+            <div className="w-full flex flex-col gap-2">
+              <button
+                type="submit"
+                className="mt-2 h-10 border-none bg-teal-950 hover:bg-teal-800 text-white rounded-xl
                 px-3 py-1 transition-all cursor-pointer duration-500"
-            >
-              Створити акаунт
-            </button>
-            {state.error && typeof state.error === "string" && (
-              <p className="font-bold text-red-600">{state.error}</p>
-            )}
-            {state.error && typeof state.error !== "string" && (
-              <p className="font-bold text-red-600">Виправте помилки</p>
-            )}
+              >
+                Створити акаунт
+              </button>
+              <Link href={"/login"} className="hover:underline self-center">
+                Вже маєте акаунт?
+              </Link>
+            </div>
           </div>
         </form>
       </main>

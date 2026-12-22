@@ -3,7 +3,8 @@
 import type { CurrentUser, Team } from "@/types/types";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState } from "react";
-import { updateProfile } from "../profileActions";
+import { Toast } from "@/app/components/Toast/Toast";
+import { updateProfile, type ProfileFormAction } from "../profileActions";
 import ProfileTeam from "./ProfileTeam";
 
 export default function Profile({
@@ -15,6 +16,8 @@ export default function Profile({
 }) {
   const router = useRouter();
   const [state, formAction, isPending] = useActionState(updateProfile, {});
+  const [dismissedState, setDismissedState] =
+    useState<ProfileFormAction | null>(null);
   const [formValues, setFormValues] = useState({
     firstName: user.firstName,
     lastName: user.lastName,
@@ -34,8 +37,22 @@ export default function Profile({
     }
   }, [router, state]);
 
+  const toastMessage =
+    typeof state.error === "string"
+      ? state.error
+      : state.error
+        ? "Виправте помилки профілю"
+        : "Дані профілю успішно оновлено";
+
   return (
     <div className="flex flex-1 flex-col items-center bg-zinc-50">
+      {(state.error || state.success) && state !== dismissedState && (
+        <Toast
+          message={toastMessage}
+          variant={state.error ? "error" : "success"}
+          onClose={() => setDismissedState(state)}
+        />
+      )}
       <div className="flex w-full max-w-4xl flex-col gap-6 bg-white px-4 py-6 sm:px-7">
         <h1 className="text-2xl font-bold">Профіль користувача</h1>
 
@@ -126,11 +143,6 @@ export default function Profile({
               )}
             </label>
 
-            {typeof state.error === "string" && (
-              <p className="font-semibold text-red-300" role="alert">
-                {state.error}
-              </p>
-            )}
             <div className="mt-2 flex flex-wrap items-center gap-3">
               <button
                 type="submit"
@@ -139,11 +151,6 @@ export default function Profile({
               >
                 {isPending ? "Збереження змін..." : "Зберегти зміни"}
               </button>
-              {state.success && (
-                <p className="font-semibold text-white" role="status">
-                  Дані профілю успішно оновлено
-                </p>
-              )}
             </div>
           </form>
         </section>

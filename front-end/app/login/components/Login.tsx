@@ -1,11 +1,19 @@
 "use client";
 
 import { Loader } from "@/app/components/Loader/Loader";
+import { Toast } from "@/app/components/Toast/Toast";
 import { login } from "@/app/login/actions";
+import Link from "next/link";
 import { useActionState, useState } from "react";
 
-export default function Login() {
+export default function Login({
+  accountCreated = false,
+}: {
+  accountCreated?: boolean;
+}) {
   const [state, formAction, isPending] = useActionState(login, {});
+  const [dismissedState, setDismissedState] = useState(state);
+  const [showAccountCreated, setShowAccountCreated] = useState(accountCreated);
   const [formData, setFormData] = useState({
     email: "",
     password: "",
@@ -22,9 +30,24 @@ export default function Login() {
   return (
     <div className="flex flex-col flex-1 items-center justify-center font-sans bg-teal-950">
       {isPending && <Loader />}
+      {showAccountCreated && (
+        <Toast
+          message="Акаунт успішно створено"
+          variant="success"
+          onClose={() => setShowAccountCreated(false)}
+        />
+      )}
+      {state.error && state !== dismissedState && (
+        <Toast
+          message={state.error}
+          variant="error"
+          onClose={() => setDismissedState(state)}
+        />
+      )}
       <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-center px-1">
         <form
           action={formAction}
+          onSubmit={() => setShowAccountCreated(false)}
           className="w-full md:w-md flex flex-col gap-2 border-none rounded-2xl bg-white"
         >
           <div className="w-full px-7 pt-2">
@@ -63,16 +86,18 @@ export default function Login() {
               />
             </label>
 
-            <button
-              type="submit"
-              className="mt-2 h-10 border-none bg-teal-950 hover:bg-teal-800 text-white rounded-xl 
+            <div className="w-full flex flex-col gap-2">
+              <button
+                type="submit"
+                className="mt-2 h-10 border-none bg-teal-950 hover:bg-teal-800 text-white rounded-xl
                 px-3 py-1 transition-all cursor-pointer duration-500"
-            >
-              Увійти
-            </button>
-            {state.error && (
-              <p className="font-bold text-red-600">{state.error}</p>
-            )}
+              >
+                Увійти
+              </button>
+              <Link href={"/sign-up"} className="hover:underline self-center">
+                Ще не маєте акаунт?
+              </Link>
+            </div>
           </div>
         </form>
       </main>
