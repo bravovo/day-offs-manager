@@ -5,7 +5,8 @@ import type { Team } from "@/types/types";
 import { LogOut } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useTransition } from "react";
+import { Loader } from "@/app/components/Loader/Loader";
 
 export default function ProfileTeam({
   team,
@@ -16,6 +17,7 @@ export default function ProfileTeam({
 }) {
   const router = useRouter();
   const [state, formAction, isPending] = useActionState(leaveTeam, {});
+  const [isRefreshing, startRefresh] = useTransition();
   const currentMember = team.members.find((member) => {
     const memberId =
       typeof member.memberId === "string"
@@ -27,12 +29,13 @@ export default function ProfileTeam({
 
   useEffect(() => {
     if (state.success) {
-      router.refresh();
+      startRefresh(() => router.refresh());
     }
-  }, [router, state]);
+  }, [router, startRefresh, state]);
 
   return (
-    <li className="flex items-center justify-between gap-2 rounded-md bg-teal-800 p-3 transition-colors duration-150 hover:bg-teal-600">
+    <li className="relative flex items-center justify-between gap-2 rounded-md bg-teal-800 p-3 transition-colors duration-150 hover:bg-teal-600">
+      {(isPending || isRefreshing) && <Loader />}
       <Link
         href={`/teams/${team._id}`}
         prefetch={false}

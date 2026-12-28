@@ -6,7 +6,7 @@ import {
   leaveTeam,
 } from "@/app/(protected)/teams/teamActions";
 import { CurrentUser, EditTeam2, ExpandedTeamResponse } from "@/types/types";
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useState, useTransition } from "react";
 import {
   EMAIL_REGEX,
   MEMBER_EMAIL_EMPTY_ERROR,
@@ -31,6 +31,7 @@ export default function Team({
   user,
 }: Pick<ExpandedTeamResponse, "team"> & { user: CurrentUser }) {
   const router = useRouter();
+  const [isTransitionPending, startTransition] = useTransition();
   const currentMember = team.members.find(
     (member) => member.memberId._id === user._id
   );
@@ -73,22 +74,22 @@ export default function Team({
       return;
     }
 
-    router.replace("/dashboard");
-  }, [router, deleteState]);
+    startTransition(() => router.replace("/dashboard"));
+  }, [router, startTransition, deleteState]);
 
   useEffect(() => {
     if (!leaveState.success) {
       return;
     }
 
-    router.replace("/teams");
-  }, [router, leaveState]);
+    startTransition(() => router.replace("/teams"));
+  }, [router, startTransition, leaveState]);
 
   useEffect(() => {
     if (updateState.success) {
-      router.refresh();
+      startTransition(() => router.refresh());
     }
-  }, [router, updateState]);
+  }, [router, startTransition, updateState]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -128,7 +129,10 @@ export default function Team({
     <div
       className={`flex ${canEditTeam && "flex-1"} flex-col items-center bg-zinc-50`}
     >
-      {(isEditPending || isDeletePending || isLeavePending) && <Loader />}
+      {(isEditPending ||
+        isDeletePending ||
+        isLeavePending ||
+        isTransitionPending) && <Loader />}
       <div className="flex w-full max-w-4xl flex-1 flex-col items-center gap-4 bg-white py-6 sm:items-start">
         <div className="flex w-full items-center justify-between gap-2">
           <h1 className="text-2xl font-bold">{team.title}</h1>

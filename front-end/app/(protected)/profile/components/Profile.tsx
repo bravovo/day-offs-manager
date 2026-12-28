@@ -2,10 +2,11 @@
 
 import type { CurrentUser, Team } from "@/types/types";
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useState, useTransition } from "react";
 import { Toast } from "@/app/components/Toast/Toast";
 import { updateProfile, type ProfileFormAction } from "../profileActions";
 import ProfileTeam from "./ProfileTeam";
+import { Loader } from "@/app/components/Loader/Loader";
 
 export default function Profile({
   user,
@@ -16,6 +17,7 @@ export default function Profile({
 }) {
   const router = useRouter();
   const [state, formAction, isPending] = useActionState(updateProfile, {});
+  const [isRefreshing, startRefresh] = useTransition();
   const [dismissedState, setDismissedState] =
     useState<ProfileFormAction | null>(null);
   const [formValues, setFormValues] = useState({
@@ -33,9 +35,9 @@ export default function Profile({
     }
 
     if (state.success) {
-      router.refresh();
+      startRefresh(() => router.refresh());
     }
-  }, [router, state]);
+  }, [router, startRefresh, state]);
 
   const toastMessage =
     typeof state.error === "string"
@@ -46,6 +48,7 @@ export default function Profile({
 
   return (
     <div className="flex flex-1 flex-col items-center bg-zinc-50">
+      {(isPending || isRefreshing) && <Loader />}
       {(state.error || state.success) && state !== dismissedState && (
         <Toast
           message={toastMessage}

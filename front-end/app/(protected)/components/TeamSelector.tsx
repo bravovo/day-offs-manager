@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { Loader } from "@/app/components/Loader/Loader";
 
 interface TeamOption {
   _id: string;
@@ -18,6 +19,7 @@ export default function TeamSelector({
   hasExplicitSelection: boolean;
 }) {
   const router = useRouter();
+  const [isSwitching, startSwitch] = useTransition();
 
   useEffect(() => {
     const savedTeamId = window.localStorage.getItem("selectedTeamId");
@@ -36,28 +38,36 @@ export default function TeamSelector({
       savedTeamId !== selectedTeamId &&
       teams.some((team) => team._id === savedTeamId)
     ) {
-      router.replace(`/dashboard?teamId=${encodeURIComponent(savedTeamId)}`);
+      startSwitch(() =>
+        router.replace(`/dashboard?teamId=${encodeURIComponent(savedTeamId)}`)
+      );
     }
-  }, [hasExplicitSelection, router, selectedTeamId, teams]);
+  }, [hasExplicitSelection, router, selectedTeamId, startSwitch, teams]);
 
   return (
-    <label className="flex w-full max-w-4xl flex-col gap-1 px-4 pt-4 sm:px-0 mb-4">
-      <span className="text-sm font-semibold">Команда</span>
-      <select
-        value={selectedTeamId}
-        onChange={(event) => {
-          const teamId = event.target.value;
-          window.localStorage.setItem("selectedTeamId", teamId);
-          router.push(`/dashboard?teamId=${encodeURIComponent(teamId)}`);
-        }}
-        className="w-full rounded-md border border-zinc-400 p-2 outline-none"
-      >
-        {teams.map((team) => (
-          <option key={team._id} value={team._id}>
-            {team.title}
-          </option>
-        ))}
-      </select>
-    </label>
+    <>
+      {isSwitching && <Loader />}
+      <label className="flex w-full max-w-4xl flex-col gap-1 px-4 pt-4 sm:px-0 mb-4">
+        <span className="text-sm font-semibold">Команда</span>
+        <select
+          value={selectedTeamId}
+          disabled={isSwitching}
+          onChange={(event) => {
+            const teamId = event.target.value;
+            window.localStorage.setItem("selectedTeamId", teamId);
+            startSwitch(() =>
+              router.push(`/dashboard?teamId=${encodeURIComponent(teamId)}`)
+            );
+          }}
+          className="w-full rounded-md border border-zinc-400 p-2 outline-none"
+        >
+          {teams.map((team) => (
+            <option key={team._id} value={team._id}>
+              {team.title}
+            </option>
+          ))}
+        </select>
+      </label>
+    </>
   );
 }
