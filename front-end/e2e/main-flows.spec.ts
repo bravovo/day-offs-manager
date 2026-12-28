@@ -17,7 +17,10 @@ test.describe("Створення команди", () => {
 
     const title = `Тестова команда ${Date.now()}`;
     await page.getByLabel("Назва").fill(title);
-    await page.getByRole("button", { name: "Створити команду" }).click();
+    await page
+      .locator("form")
+      .getByRole("button", { name: "Створити команду" })
+      .click();
 
     await expect(page.getByText(title, { exact: true })).toBeVisible();
   });
@@ -30,7 +33,10 @@ test.describe("Створення команди", () => {
     await loginInBrowser(page, user);
     await page.getByRole("button", { name: "Створіть одну" }).click();
     await page.getByLabel("Назва").fill("  ");
-    await page.getByRole("button", { name: "Створити команду" }).click();
+    await page
+      .locator("form")
+      .getByRole("button", { name: "Створити команду" })
+      .click();
 
     await expect(page.getByText("Назва команди обов'язкова")).toBeVisible();
   });
@@ -99,7 +105,7 @@ test.describe("Вихід з команди", () => {
     const teamsResponse = await request.get(apiUrl("teams"), {
       headers: { Authorization: `Bearer ${member.accessToken}` },
     });
-    expect(teamsResponse).toBeOK();
+    await expect(teamsResponse).toBeOK();
     const teamsData: { teams: Array<{ _id: string }> } =
       await teamsResponse.json();
     expect(teamsData.teams).toHaveLength(0);
@@ -130,7 +136,7 @@ test.describe("Вихід з команди", () => {
     const teamsResponse = await request.get(apiUrl("teams"), {
       headers: { Authorization: `Bearer ${owner.accessToken}` },
     });
-    expect(teamsResponse).toBeOK();
+    await expect(teamsResponse).toBeOK();
     const teamsData: { teams: Array<{ _id: string }> } =
       await teamsResponse.json();
     expect(teamsData.teams.map(({ _id }) => _id)).toContain(team.id);
@@ -176,7 +182,7 @@ test.describe("Перегляд залишків", () => {
       apiUrl(`requests/remains?teamId=${team.id}`),
       { headers: { Authorization: `Bearer ${user.accessToken}` } }
     );
-    expect(response, "Пошук залишків повинен бути успішним").toBeOK();
+    await expect(response, "Пошук залишків повинен бути успішним").toBeOK();
 
     const data: {
       success: boolean;
@@ -250,7 +256,7 @@ test.describe("Погодження запиту", () => {
         description,
       },
     });
-    expect(
+    await expect(
       createResponse,
       "Налаштування тестового запиту повиннно бути успішним"
     ).toBeOK();
@@ -275,7 +281,7 @@ test.describe("Погодження запиту", () => {
       apiUrl(`requests/${createData.request._id}`),
       { headers: { Authorization: `Bearer ${employee.accessToken}` } }
     );
-    expect(
+    await expect(
       requestResponse,
       "Пошук тестового запиту повинен бути успішним"
     ).toBeOK();
