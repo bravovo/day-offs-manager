@@ -167,6 +167,38 @@ test.describe("Створення запиту", () => {
   });
 });
 
+test.describe("Перегляд залишків", () => {
+  test("Повертає залишки користувача в команді", async ({ request }) => {
+    const user = await createUser(request);
+    const team = await createTeam(request, user);
+
+    const response = await request.get(
+      apiUrl(`requests/remains?teamId=${team.id}`),
+      { headers: { Authorization: `Bearer ${user.accessToken}` } }
+    );
+    expect(response, "Пошук залишків повинен бути успішним").toBeOK();
+
+    const data: {
+      success: boolean;
+      remains: {
+        day: number;
+        sick: number;
+        maxDayOffs: number;
+        maxSick: number;
+        system: string;
+      };
+    } = await response.json();
+    expect(data.success).toBe(true);
+    expect(data.remains).toEqual({
+      day: 30,
+      sick: 30,
+      maxDayOffs: 30,
+      maxSick: 30,
+      system: "all-in",
+    });
+  });
+});
+
 test.describe("Погодження запиту", () => {
   test("Дозволяє власнику команди погоджувати запити", async ({
     browser,
