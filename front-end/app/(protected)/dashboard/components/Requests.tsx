@@ -16,7 +16,8 @@ import {
 } from "react";
 import { createRequest, reviewRequest } from "../requestsActions";
 import { Toast } from "@/app/components/Toast/Toast";
-import { Loader, Plus } from "lucide-react";
+import { Loader } from "@/app/components/Loader/Loader";
+import { Plus } from "lucide-react";
 import { formatDateInput } from "@/utils/utils";
 import ReviewRequestDialog from "./ReviewRequestDialog";
 import ApprovedLeaveCalendar from "./ApprovedLeaveCalendar";
@@ -114,7 +115,7 @@ export default function Requests({
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setIsRefreshing(false);
-  }, [userRequests]);
+  }, [userRequests, adminRequests]);
 
   useEffect(() => {
     if (!reviewSubmitted || isReviewPending) {
@@ -140,6 +141,7 @@ export default function Requests({
       setReviewSubmitted(false);
       setReviewDecision(null);
       setShowReviewError(true);
+      setIsRefreshing(false);
     }
   }, [reviewState, reviewSubmitted, isReviewPending, reviewDecision]);
 
@@ -186,7 +188,9 @@ export default function Requests({
 
   return (
     <div className="flex flex-1 flex-col items-center bg-zinc-50">
-      {(isCreatePending || isRefreshing) && <Loader />}
+      {(isCreatePending || isSubmitting || isReviewPending || isRefreshing) && (
+        <Loader />
+      )}
       {successNotification && (
         <Toast
           message={successNotification.message}
@@ -571,6 +575,7 @@ export default function Requests({
             action={(formData) => {
               setShowReviewError(false);
               setReviewSubmitted(true);
+              setIsRefreshing(true);
               const decision = formData.get("decision");
               setReviewDecision(
                 decision === "approved" || decision === "rejected"

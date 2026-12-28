@@ -255,7 +255,11 @@ export function Teams({ teams, user }: TeamsProps) {
 
   return (
     <div className="flex flex-1 flex-col items-center bg-zinc-50">
-      {(isPending || isRefreshing || isLeavePending) && <Loader />}
+      {(isPending ||
+        isRefreshing ||
+        isEditPending ||
+        isDeletePending ||
+        isLeavePending) && <Loader />}
       <div className="flex w-full max-w-4xl flex-1 flex-col items-center gap-4 bg-white py-16 sm:items-start">
         <div className="w-full flex justify-between items-center">
           <h1 className="text-2xl font-bold">Ваші команди</h1>
