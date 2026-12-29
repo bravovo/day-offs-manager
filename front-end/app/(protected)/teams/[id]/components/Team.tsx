@@ -63,6 +63,7 @@ export default function Team({
     ? Object.assign({}, ...updateState.error)
     : {};
   const memberListError =
+    !isEditPending &&
     typeof updateState.error === "string" &&
     updateState.error.startsWith("Список учасників")
       ? updateState.error
@@ -210,7 +211,7 @@ export default function Team({
                     }}
                     className="w-full border border-zinc-400 rounded-md outline-none p-2"
                   />
-                  {updateFieldErrors.title && (
+                  {!isEditPending && updateFieldErrors.title && (
                     <p
                       className="text-sm text-red-300 wrap-break-word"
                       role="alert"
@@ -242,7 +243,7 @@ export default function Team({
                       }}
                       className="w-full border border-zinc-400 rounded-md outline-none p-2"
                     />
-                    {updateFieldErrors.maxDayOffs && (
+                    {!isEditPending && updateFieldErrors.maxDayOffs && (
                       <p
                         className="text-sm text-red-300 wrap-break-word"
                         role="alert"
@@ -273,7 +274,7 @@ export default function Team({
                       }}
                       className="w-full border border-zinc-400 rounded-md outline-none p-2"
                     />
-                    {updateFieldErrors.maxSick && (
+                    {!isEditPending && updateFieldErrors.maxSick && (
                       <p
                         className="text-sm text-red-300 wrap-break-word"
                         role="alert"
@@ -300,7 +301,7 @@ export default function Team({
                       Накопичувальний (вихідні додаються кожного місяця)
                     </option>
                   </select>
-                  {updateFieldErrors.system && (
+                  {!isEditPending && updateFieldErrors.system && (
                     <p
                       className="text-sm text-red-300 wrap-break-word"
                       role="alert"
@@ -561,7 +562,9 @@ export default function Team({
                     {isEditPending ? "Збереження змін..." : "Зберегти зміни"}
                   </button>
                 </div>
-                {typeof updateState.error === "string" && !memberListError && (
+                {!isEditPending &&
+                  typeof updateState.error === "string" &&
+                  !memberListError && (
                   <p
                     className="text-sm text-red-300 wrap-break-words"
                     role="alert"

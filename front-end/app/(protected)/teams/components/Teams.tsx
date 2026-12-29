@@ -89,16 +89,24 @@ export function Teams({ teams, user }: TeamsProps) {
   const updateFieldErrors = Array.isArray(updateState.error)
     ? Object.assign({}, ...updateState.error)
     : {};
+  const showCreateErrorMessages = showCreateErrors && !isPending;
+  const showUpdateErrorMessages = showUpdateErrors && !isEditPending;
   const createTitleError =
-    showCreateErrors && fieldErrors.title && !dismissedCreateTitleError;
+    showCreateErrorMessages &&
+    fieldErrors.title &&
+    !dismissedCreateTitleError;
   const updateTitleError =
-    showUpdateErrors && updateFieldErrors.title && !dismissedUpdateTitleError;
+    showUpdateErrorMessages &&
+    updateFieldErrors.title &&
+    !dismissedUpdateTitleError;
   const createMemberError =
+    !isPending &&
     typeof state.error === "string" &&
     state.error.startsWith("Список учасників")
       ? state.error
       : null;
   const updateMemberError =
+    !isEditPending &&
     typeof updateState.error === "string" &&
     updateState.error.startsWith("Список учасників")
       ? updateState.error
@@ -478,7 +486,7 @@ export function Teams({ teams, user }: TeamsProps) {
                     }}
                     className="w-full border border-zinc-400 focus:border-teal-950 rounded-md outline-none p-2"
                   />
-                  {showCreateErrors && fieldErrors.maxDayOffs && (
+                  {showCreateErrorMessages && fieldErrors.maxDayOffs && (
                     <p
                       className="text-sm text-red-700 wrap-break-word"
                       role="alert"
@@ -509,7 +517,7 @@ export function Teams({ teams, user }: TeamsProps) {
                     }}
                     className="w-full border border-zinc-400 focus:border-teal-950 rounded-md outline-none p-2"
                   />
-                  {showCreateErrors && fieldErrors.maxSick && (
+                  {showCreateErrorMessages && fieldErrors.maxSick && (
                     <p
                       className="text-sm text-red-700 wrap-break-word"
                       role="alert"
@@ -536,7 +544,7 @@ export function Teams({ teams, user }: TeamsProps) {
                     Накопичувальний (вихідні додаються кожного місяця)
                   </option>
                 </select>
-                {showCreateErrors && fieldErrors.system && (
+                {showCreateErrorMessages && fieldErrors.system && (
                   <p
                     className="text-sm text-red-700 wrap-break-word"
                     role="alert"
@@ -668,7 +676,7 @@ export function Teams({ teams, user }: TeamsProps) {
               >
                 {isPending ? "Створення команди..." : "Створити команду"}
               </button>
-              {showCreateErrors &&
+              {showCreateErrorMessages &&
                 state.error &&
                 typeof state.error === "string" &&
                 !createMemberError && (
@@ -759,7 +767,7 @@ export function Teams({ teams, user }: TeamsProps) {
                     }}
                     className="w-full border border-zinc-400 focus:border-teal-950 rounded-md outline-none p-2"
                   />
-                  {showUpdateErrors && updateFieldErrors.maxDayOffs && (
+                  {showUpdateErrorMessages && updateFieldErrors.maxDayOffs && (
                     <p
                       className="text-sm text-red-700 wrap-break-word"
                       role="alert"
@@ -791,7 +799,7 @@ export function Teams({ teams, user }: TeamsProps) {
                     className="w-full border border-zinc-400 focus:border-teal-950 rounded-md outline-none p-2"
                   />
                 </label>
-                {showUpdateErrors && updateFieldErrors.maxSick && (
+                {showUpdateErrorMessages && updateFieldErrors.maxSick && (
                   <p
                     className="text-sm text-red-700 wrap-break-word"
                     role="alert"
@@ -817,7 +825,7 @@ export function Teams({ teams, user }: TeamsProps) {
                     Накопичувальний (вихідні додаються кожного місяця)
                   </option>
                 </select>
-                {showUpdateErrors && updateFieldErrors.system && (
+                {showUpdateErrorMessages && updateFieldErrors.system && (
                   <p
                     className="text-sm text-red-700 wrap-break-word"
                     role="alert"
@@ -976,7 +984,7 @@ export function Teams({ teams, user }: TeamsProps) {
               >
                 {isEditPending ? "Збереження змін..." : "Зберегти зміни"}
               </button>
-              {showUpdateErrors &&
+              {showUpdateErrorMessages &&
                 updateState.error &&
                 typeof updateState.error === "string" &&
                 !updateMemberError && (
