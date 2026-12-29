@@ -85,7 +85,12 @@ export default function ReviewRequestDialog({
             />
           </label>
 
-          <div className="flex flex-row justify-between">
+          {error && (
+            <p className="text-sm text-red-700 wrap-break-word" role="alert">
+              {error}
+            </p>
+          )}
+          <div className="flex flex-row justify-between gap-2">
             <button
               type="button"
               className="mt-2 h-10 border-none bg-teal-950 hover:bg-teal-800 text-white rounded-xl 
@@ -124,9 +129,6 @@ export default function ReviewRequestDialog({
               </button>
             </div>
           </div>
-          {error && (
-            <p className="font-bold text-red-600">{error}</p>
-          )}
         </div>
       </form>
     </div>

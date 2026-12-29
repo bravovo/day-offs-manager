@@ -25,8 +25,25 @@ export default function Profile({
     lastName: user.lastName,
     gender: user.gender ?? "",
   });
+  const [editedFields, setEditedFields] = useState<string[]>([]);
   const fieldErrors =
     typeof state.error === "object" && state.error !== null ? state.error : {};
+  const visibleFieldErrors = { ...fieldErrors };
+  if (
+    formValues.firstName.trim().length >= 2 &&
+    formValues.firstName.length <= 15
+  ) {
+    delete visibleFieldErrors.firstName;
+  }
+  if (
+    formValues.lastName.trim().length >= 2 &&
+    formValues.lastName.length <= 25
+  ) {
+    delete visibleFieldErrors.lastName;
+  }
+  if (editedFields.includes("gender")) {
+    delete visibleFieldErrors.gender;
+  }
 
   useEffect(() => {
     if (state.profile) {
@@ -49,19 +66,20 @@ export default function Profile({
   return (
     <div className="flex flex-1 flex-col items-center bg-zinc-50">
       {(isPending || isRefreshing) && <Loader />}
-      {(state.error || state.success) && state !== dismissedState && (
-        <Toast
-          message={toastMessage}
-          variant={state.error ? "error" : "success"}
-          notificationId={state}
-          onClose={() => setDismissedState(state)}
-        />
-      )}
+      {(typeof state.error === "string" || state.success) &&
+        state !== dismissedState && (
+          <Toast
+            message={toastMessage}
+            variant={state.error ? "error" : "success"}
+            notificationId={state}
+            onClose={() => setDismissedState(state)}
+          />
+        )}
       <div className="flex w-full max-w-4xl flex-col gap-6 bg-white px-4 py-6 sm:px-7">
         <h1 className="text-2xl font-bold">Профіль користувача</h1>
 
         <section className="rounded-md border border-teal-950 bg-teal-950 p-4 text-white">
-          <form action={formAction} className="flex flex-col gap-4">
+          <form action={formAction} noValidate className="flex flex-col gap-4">
             <label className="flex flex-col gap-1">
               Ім&apos;я
               <input
@@ -77,11 +95,19 @@ export default function Profile({
                     firstName: event.target.value,
                   }))
                 }
-                className="rounded-md border border-zinc-400 p-2 text-white outline-none focus:border-teal-200"
+                aria-invalid={Boolean(visibleFieldErrors.firstName)}
+                className={`rounded-md border p-2 text-white outline-none focus:border-teal-200 ${
+                  visibleFieldErrors.firstName
+                    ? "border-red-300"
+                    : "border-zinc-400"
+                }`}
               />
-              {fieldErrors.firstName && (
-                <span className="text-sm text-red-300" role="alert">
-                  {fieldErrors.firstName}
+              {visibleFieldErrors.firstName && (
+                <span
+                  className="text-sm text-red-300 wrap-break-word"
+                  role="alert"
+                >
+                  {visibleFieldErrors.firstName}
                 </span>
               )}
             </label>
@@ -101,11 +127,19 @@ export default function Profile({
                     lastName: event.target.value,
                   }))
                 }
-                className="rounded-md border border-zinc-400 p-2 text-white outline-none focus:border-teal-200"
+                aria-invalid={Boolean(visibleFieldErrors.lastName)}
+                className={`rounded-md border p-2 text-white outline-none focus:border-teal-200 ${
+                  visibleFieldErrors.lastName
+                    ? "border-red-300"
+                    : "border-zinc-400"
+                }`}
               />
-              {fieldErrors.lastName && (
-                <span className="text-sm text-red-300" role="alert">
-                  {fieldErrors.lastName}
+              {visibleFieldErrors.lastName && (
+                <span
+                  className="text-sm text-red-300 wrap-break-word"
+                  role="alert"
+                >
+                  {visibleFieldErrors.lastName}
                 </span>
               )}
             </label>
@@ -128,21 +162,32 @@ export default function Profile({
               <select
                 name="gender"
                 value={formValues.gender}
-                onChange={(event) =>
+                onChange={(event) => {
+                  setEditedFields((previous) => [
+                    ...new Set([...previous, "gender"]),
+                  ]);
                   setFormValues((values) => ({
                     ...values,
                     gender: event.target.value,
-                  }))
-                }
-                className="rounded-md border border-zinc-400 bg-teal-950 p-2 text-white outline-none focus:border-teal-200"
+                  }));
+                }}
+                aria-invalid={Boolean(visibleFieldErrors.gender)}
+                className={`rounded-md border bg-teal-950 p-2 text-white outline-none focus:border-teal-200 ${
+                  visibleFieldErrors.gender
+                    ? "border-red-300"
+                    : "border-zinc-400"
+                }`}
               >
                 <option value="">Не вказано</option>
                 <option value="male">Чоловіча</option>
                 <option value="female">Жіноча</option>
               </select>
-              {fieldErrors.gender && (
-                <span className="text-sm text-red-300" role="alert">
-                  {fieldErrors.gender}
+              {visibleFieldErrors.gender && (
+                <span
+                  className="text-sm text-red-300 wrap-break-word"
+                  role="alert"
+                >
+                  {visibleFieldErrors.gender}
                 </span>
               )}
             </label>
