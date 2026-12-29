@@ -159,6 +159,8 @@ export default function Requests({
       ([field]) => !clearedCreateErrors.includes(field)
     )
   );
+  const showVisibleCreateErrors =
+    showCreateErrors && !isCreatePending && !isSubmitting;
 
   const reviewRequests =
     adminRequests?.filter(
@@ -487,10 +489,10 @@ export default function Requests({
                         );
                       }}
                       aria-invalid={Boolean(
-                        showCreateErrors && visibleFieldErrors.startDate
+                        showVisibleCreateErrors && visibleFieldErrors.startDate
                       )}
                       className={`w-full border rounded-md outline-none p-2 ${
-                        showCreateErrors && visibleFieldErrors.startDate
+                        showVisibleCreateErrors && visibleFieldErrors.startDate
                           ? "border-red-600 focus:border-red-700"
                           : "border-zinc-400 focus:border-teal-950"
                       }`}
@@ -513,17 +515,17 @@ export default function Requests({
                         );
                       }}
                       aria-invalid={Boolean(
-                        showCreateErrors && visibleFieldErrors.endDate
+                        showVisibleCreateErrors && visibleFieldErrors.endDate
                       )}
                       className={`w-full border rounded-md outline-none p-2 ${
-                        showCreateErrors && visibleFieldErrors.endDate
+                        showVisibleCreateErrors && visibleFieldErrors.endDate
                           ? "border-red-600 focus:border-red-700"
                           : "border-zinc-400 focus:border-teal-950"
                       }`}
                     />
                   </label>
                 </div>
-                {showCreateErrors &&
+                {showVisibleCreateErrors &&
                   (visibleFieldErrors.startDate ||
                     visibleFieldErrors.endDate) && (
                     <p
@@ -542,7 +544,7 @@ export default function Requests({
                       name="halfDay"
                       checked={dialogData.halfDay}
                       aria-invalid={Boolean(
-                        showCreateErrors && visibleFieldErrors.halfDay
+                        showVisibleCreateErrors && visibleFieldErrors.halfDay
                       )}
                       onChange={() => {
                         clearDateErrors();
@@ -551,13 +553,13 @@ export default function Requests({
                         });
                       }}
                       className={`border rounded-md outline-none ${
-                        showCreateErrors && visibleFieldErrors.halfDay
+                        showVisibleCreateErrors && visibleFieldErrors.halfDay
                           ? "border-red-600 focus:border-red-700"
                           : "border-zinc-400 focus:border-teal-950"
                       }`}
                     />
                   </label>
-                  {showCreateErrors && visibleFieldErrors.halfDay && (
+                  {showVisibleCreateErrors && visibleFieldErrors.halfDay && (
                     <p
                       className="text-sm text-red-700 break-words"
                       role="alert"
@@ -582,7 +584,7 @@ export default function Requests({
                     <option value="day">Вихідний (відпустка)</option>
                     <option value="sick">Лікарняний</option>
                   </select>
-                  {showCreateErrors && visibleFieldErrors.type && (
+                  {showVisibleCreateErrors && visibleFieldErrors.type && (
                     <p
                       className="text-sm text-red-700 break-words"
                       role="alert"
@@ -604,7 +606,7 @@ export default function Requests({
                     }}
                     className="w-full border border-zinc-400 focus:border-teal-950 rounded-md outline-none p-2"
                   />
-                  {showCreateErrors && visibleFieldErrors.description && (
+                  {showVisibleCreateErrors && visibleFieldErrors.description && (
                     <p
                       className="text-sm text-red-700 break-words"
                       role="alert"
@@ -614,7 +616,7 @@ export default function Requests({
                   )}
                 </label>
 
-                {showCreateErrors &&
+                {showVisibleCreateErrors &&
                   !dismissedCreateFormError &&
                   typeof createState.error === "string" && (
                     <p

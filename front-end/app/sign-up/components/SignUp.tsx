@@ -55,7 +55,7 @@ export default function SignUp() {
   const visibleFieldErrors = Object.entries(fieldErrors).reduce<
     Record<string, string>
   >((visible, [field, message]) => {
-    if (!isFieldCorrected(field)) {
+    if (!isPending && !isFieldCorrected(field)) {
       visible[field] = message;
     }
     return visible;
