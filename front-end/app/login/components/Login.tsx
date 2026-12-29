@@ -87,11 +87,28 @@ export default function Login({
                 name="password"
                 required
                 value={formData.password}
+                hasError={Boolean(
+                  state.passwordError && state !== dismissedState
+                )}
+                aria-describedby={
+                  state.passwordError && state !== dismissedState
+                    ? "password-error"
+                    : undefined
+                }
                 onChange={(value) => {
                   handleFormDataChange("password", value);
                   setDismissedState(state);
                 }}
               />
+              {state.passwordError && state !== dismissedState && (
+                <p
+                  id="password-error"
+                  className="text-sm text-red-700 break-words"
+                  role="alert"
+                >
+                  {state.passwordError}
+                </p>
+              )}
             </label>
 
             <div className="w-full flex flex-col gap-2">

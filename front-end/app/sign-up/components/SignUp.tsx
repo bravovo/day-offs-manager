@@ -23,6 +23,7 @@ export default function SignUp() {
     confirmPassword: "",
   });
   const [editedFields, setEditedFields] = useState<string[]>([]);
+  const [dismissedState, setDismissedState] = useState(state);
   const isFieldCorrected = (field: string) => {
     if (!editedFields.includes(field)) {
       return false;
@@ -62,6 +63,7 @@ export default function SignUp() {
 
   const handleFormDataChange = (type: string, value: string) => {
     if (type in formData) {
+      setDismissedState(state);
       setEditedFields((previous) => [...new Set([...previous, type])]);
       setFormData((prev) => {
         return { ...prev, [type]: value };
@@ -72,7 +74,7 @@ export default function SignUp() {
   return (
     <div className="flex flex-col flex-1 items-center justify-center font-sans bg-teal-950">
       {isPending && <Loader />}
-      {typeof state.error === "string" && (
+      {typeof state.error === "string" && state !== dismissedState && (
         <div className="w-full max-w-md px-4" role="alert">
           <p className="mb-2 rounded-md bg-white p-3 text-sm text-red-700 wrap-break-word">
             {state.error}
@@ -83,7 +85,10 @@ export default function SignUp() {
         <form
           action={formAction}
           noValidate
-          onSubmit={() => setEditedFields([])}
+          onSubmit={() => {
+            setDismissedState(state);
+            setEditedFields([]);
+          }}
           className="w-full md:w-md flex flex-col gap-2 border-none rounded-2xl bg-white"
         >
           <div className="w-full px-7 pt-2">

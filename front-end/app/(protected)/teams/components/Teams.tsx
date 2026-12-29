@@ -62,6 +62,10 @@ export function Teams({ teams, user }: TeamsProps) {
   );
   const [showCreateErrors, setShowCreateErrors] = useState(false);
   const [showUpdateErrors, setShowUpdateErrors] = useState(false);
+  const [dismissedCreateTitleError, setDismissedCreateTitleError] =
+    useState(false);
+  const [dismissedUpdateTitleError, setDismissedUpdateTitleError] =
+    useState(false);
   const [dismissedCreateMemberError, setDismissedCreateMemberError] =
     useState(false);
   const [dismissedUpdateMemberError, setDismissedUpdateMemberError] =
@@ -85,6 +89,10 @@ export function Teams({ teams, user }: TeamsProps) {
   const updateFieldErrors = Array.isArray(updateState.error)
     ? Object.assign({}, ...updateState.error)
     : {};
+  const createTitleError =
+    showCreateErrors && fieldErrors.title && !dismissedCreateTitleError;
+  const updateTitleError =
+    showUpdateErrors && updateFieldErrors.title && !dismissedUpdateTitleError;
   const createMemberError =
     typeof state.error === "string" &&
     state.error.startsWith("Список учасників")
@@ -123,12 +131,14 @@ export function Teams({ teams, user }: TeamsProps) {
   useEffect(() => {
     if (state.error) {
       setShowCreateErrors(true);
+      setDismissedCreateTitleError(false);
     }
   }, [state.error]);
 
   useEffect(() => {
     if (updateState.error) {
       setShowUpdateErrors(true);
+      setDismissedUpdateTitleError(false);
     }
   }, [updateState.error]);
 
@@ -155,6 +165,7 @@ export function Teams({ teams, user }: TeamsProps) {
     setMemberEmail("");
     setShowMemberEmailError(false);
     setShowCreateErrors(false);
+    setDismissedCreateTitleError(false);
     setDismissedCreateMemberError(false);
     setCreateTeamDialogOpen(false);
     router.refresh();
@@ -177,6 +188,7 @@ export function Teams({ teams, user }: TeamsProps) {
     setMemberEmail("");
     setShowMemberEmailError(false);
     setShowUpdateErrors(false);
+    setDismissedUpdateTitleError(false);
     setDismissedUpdateMemberError(false);
     setEditTeamDialogOpen(false);
     router.refresh();
@@ -247,7 +259,8 @@ export function Teams({ teams, user }: TeamsProps) {
     setMemberEmail("");
     setShowMemberEmailError(false);
     setShowCreateErrors(false);
-    setDismissedCreateMemberError(false);
+    setDismissedCreateTitleError(false);
+    setDismissedCreateMemberError(true);
     setCreateTeamDialogOpen(true);
   };
 
@@ -375,7 +388,7 @@ export function Teams({ teams, user }: TeamsProps) {
                               ),
                             });
                             setShowUpdateErrors(false);
-                            setDismissedUpdateMemberError(false);
+                            setDismissedUpdateMemberError(true);
                             setEditTeamDialogOpen(true);
                           }}
                         >
@@ -403,7 +416,10 @@ export function Teams({ teams, user }: TeamsProps) {
             action={formAction}
             noValidate
             className="w-full md:w-md min-w-0 max-h-[calc(100vh-2rem)] overflow-y-auto flex flex-col gap-2 border-none rounded-2xl bg-white"
-            onSubmit={() => setDismissedCreateMemberError(false)}
+            onSubmit={() => {
+              setDismissedCreateMemberError(false);
+              setDismissedCreateTitleError(false);
+            }}
             onClick={(event) => event.stopPropagation()}
           >
             <div className="w-full min-w-0 px-4 md:px-7 py-4 flex flex-col gap-2">
@@ -419,10 +435,18 @@ export function Teams({ teams, user }: TeamsProps) {
                     e.preventDefault();
 
                     handleDialogDataChange("title", e.target.value);
+                    setDismissedCreateTitleError(
+                      e.target.value.trim().length > 0
+                    );
                   }}
-                  className="w-full border border-zinc-400 focus:border-teal-950 rounded-md outline-none p-2"
+                  aria-invalid={Boolean(createTitleError)}
+                  className={`w-full rounded-md border outline-none p-2 ${
+                    createTitleError
+                      ? "border-red-600 focus:border-red-700"
+                      : "border-zinc-400 focus:border-teal-950"
+                  }`}
                 />
-                {showCreateErrors && fieldErrors.title && (
+                {createTitleError && (
                   <p
                     className="text-sm text-red-700 wrap-break-word"
                     role="alert"
@@ -672,7 +696,10 @@ export function Teams({ teams, user }: TeamsProps) {
             action={editFormAction}
             noValidate
             className="w-full md:w-md min-w-0 max-h-[calc(100vh-2rem)] overflow-y-auto flex flex-col gap-2 border-none rounded-2xl bg-white"
-            onSubmit={() => setDismissedUpdateMemberError(false)}
+            onSubmit={() => {
+              setDismissedUpdateMemberError(false);
+              setDismissedUpdateTitleError(false);
+            }}
             onClick={(event) => event.stopPropagation()}
           >
             <div className="w-full min-w-0 px-4 md:px-7 py-4 flex flex-col gap-2">
@@ -689,10 +716,18 @@ export function Teams({ teams, user }: TeamsProps) {
                     e.preventDefault();
 
                     handleDialogDataChange("title", e.target.value);
+                    setDismissedUpdateTitleError(
+                      e.target.value.trim().length > 0
+                    );
                   }}
-                  className="w-full border border-zinc-400 focus:border-teal-950 rounded-md outline-none p-2"
+                  aria-invalid={Boolean(updateTitleError)}
+                  className={`w-full rounded-md border outline-none p-2 ${
+                    updateTitleError
+                      ? "border-red-600 focus:border-red-700"
+                      : "border-zinc-400 focus:border-teal-950"
+                  }`}
                 />
-                {showUpdateErrors && updateFieldErrors.title && (
+                {updateTitleError && (
                   <p
                     className="text-sm text-red-700 wrap-break-word"
                     role="alert"

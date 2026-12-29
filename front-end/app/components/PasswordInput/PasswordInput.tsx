@@ -10,6 +10,7 @@ interface PasswordInputProps {
   onChange: (value: string) => void;
   required?: boolean;
   hasError?: boolean;
+  "aria-describedby"?: string;
 }
 
 export function PasswordInput({
@@ -19,6 +20,7 @@ export function PasswordInput({
   onChange,
   required = false,
   hasError = false,
+  "aria-describedby": ariaDescribedBy,
 }: PasswordInputProps) {
   const [isVisible, setIsVisible] = useState(false);
   const VisibilityIcon = isVisible ? EyeOff : Eye;
@@ -31,6 +33,7 @@ export function PasswordInput({
         name={name}
         required={required}
         aria-invalid={hasError}
+        aria-describedby={ariaDescribedBy}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         className={`w-full rounded-md border outline-none p-2 pr-11 ${

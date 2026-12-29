@@ -9,6 +9,7 @@ import { EMAIL_REGEX } from "@/constants/constants";
 export interface FormAction {
   error?: string;
   emailError?: string;
+  passwordError?: string;
 }
 
 export async function login(
@@ -29,7 +30,7 @@ export async function login(
   }
 
   if (typeof password !== "string" || !password) {
-    return { error: "Пароль не може бути порожнім" };
+    return { passwordError: "Пароль не може бути порожнім" };
   }
 
   try {
@@ -75,8 +76,17 @@ export async function login(
     });
   } catch (error: unknown) {
     if (isAxiosError(error)) {
+      if (
+        error.response?.status === 400 &&
+        error.response.data?.message === "Невірні дані авторизації"
+      ) {
+        return { error: "Невірні дані авторизації" };
+      }
+
       return {
-        error: "Невірні дані авторизації",
+        error: error.response
+          ? "Авторизація неможлива. Спробуйте пізніше"
+          : "Помилка з'єднання",
       };
     }
     return { error: "Помилка з'єднання" };

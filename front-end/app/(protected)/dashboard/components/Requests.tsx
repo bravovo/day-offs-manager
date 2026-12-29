@@ -486,9 +486,11 @@ export default function Requests({
                           new Date(`${e.target.value}T00:00:00`)
                         );
                       }}
-                      aria-invalid={Boolean(visibleFieldErrors.startDate)}
+                      aria-invalid={Boolean(
+                        showCreateErrors && visibleFieldErrors.startDate
+                      )}
                       className={`w-full border rounded-md outline-none p-2 ${
-                        visibleFieldErrors.startDate
+                        showCreateErrors && visibleFieldErrors.startDate
                           ? "border-red-600 focus:border-red-700"
                           : "border-zinc-400 focus:border-teal-950"
                       }`}
@@ -510,9 +512,11 @@ export default function Requests({
                           new Date(`${e.target.value}T00:00:00`)
                         );
                       }}
-                      aria-invalid={Boolean(visibleFieldErrors.endDate)}
+                      aria-invalid={Boolean(
+                        showCreateErrors && visibleFieldErrors.endDate
+                      )}
                       className={`w-full border rounded-md outline-none p-2 ${
-                        visibleFieldErrors.endDate
+                        showCreateErrors && visibleFieldErrors.endDate
                           ? "border-red-600 focus:border-red-700"
                           : "border-zinc-400 focus:border-teal-950"
                       }`}
@@ -537,14 +541,20 @@ export default function Requests({
                       type="checkbox"
                       name="halfDay"
                       checked={dialogData.halfDay}
-                      aria-invalid={Boolean(visibleFieldErrors.halfDay)}
+                      aria-invalid={Boolean(
+                        showCreateErrors && visibleFieldErrors.halfDay
+                      )}
                       onChange={() => {
                         clearDateErrors();
                         setDialogData((prev) => {
                           return { ...prev, halfDay: !prev.halfDay };
                         });
                       }}
-                      className="border border-zinc-400 focus:border-teal-950 rounded-md outline-none"
+                      className={`border rounded-md outline-none ${
+                        showCreateErrors && visibleFieldErrors.halfDay
+                          ? "border-red-600 focus:border-red-700"
+                          : "border-zinc-400 focus:border-teal-950"
+                      }`}
                     />
                   </label>
                   {showCreateErrors && visibleFieldErrors.halfDay && (

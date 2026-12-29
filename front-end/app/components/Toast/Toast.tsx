@@ -35,7 +35,7 @@ export function Toast({
   return (
     <div
       role={isError ? "alert" : "status"}
-      className={`fixed right-4 bottom-20 z-100 flex w-[calc(100%-2rem)] max-w-md items-start gap-3 rounded-lg border-none p-4 shadow-lg sm:bottom-4 ${
+      className={`fixed right-4 bottom-20 z-100 flex w-[calc(100%-2rem)] max-w-md items-start gap-3 rounded-lg border-none p-4 shadow-lg md:bottom-4 ${
         isError ? "bg-white text-red-900" : "bg-white text-emerald-900"
       }`}
     >

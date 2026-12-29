@@ -6,7 +6,13 @@ import {
   leaveTeam,
 } from "@/app/(protected)/teams/teamActions";
 import { CurrentUser, EditTeam2, ExpandedTeamResponse } from "@/types/types";
-import { useActionState, useEffect, useState, useTransition } from "react";
+import {
+  useActionState,
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import {
   EMAIL_REGEX,
   MEMBER_EMAIL_EMPTY_ERROR,
@@ -70,6 +76,19 @@ export default function Team({
     system: team.system,
     members: team.members,
   });
+  const teamFormSnapshot = JSON.stringify({
+    id: team._id,
+    title: team.title,
+    maxOff: team.maxOff,
+    maxSick: team.maxSick,
+    system: team.system,
+    members: team.members.map((member) => ({
+      id: member.memberId._id,
+      email: member.memberId.email,
+      role: member.role,
+    })),
+  });
+  const previousTeamFormSnapshot = useRef(teamFormSnapshot);
   const [memberEmail, setMemberEmail] = useState("");
   const [showMemberEmailError, setShowMemberEmailError] = useState(false);
   const [pendingMembers, setPendingMembers] = useState<PendingMember[]>([]);
@@ -106,7 +125,11 @@ export default function Team({
   }, [updateState.error]);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (previousTeamFormSnapshot.current === teamFormSnapshot) {
+      return;
+    }
+
+    previousTeamFormSnapshot.current = teamFormSnapshot;
     setFormData({
       id: team._id,
       title: team.title,
@@ -116,7 +139,7 @@ export default function Team({
       members: team.members,
     });
     setPendingMembers([]);
-  }, [team]);
+  }, [team, teamFormSnapshot]);
 
   useEffect(() => {
     document.body.classList.toggle(
