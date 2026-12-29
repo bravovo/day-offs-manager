@@ -58,6 +58,9 @@ export default function Requests({
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [showCreateErrors, setShowCreateErrors] = useState(false);
   const [createSubmitted, setCreateSubmitted] = useState(false);
+  const [clearedCreateErrors, setClearedCreateErrors] = useState<string[]>([]);
+  const [dismissedCreateFormError, setDismissedCreateFormError] =
+    useState(false);
   const [showReviewError, setShowReviewError] = useState(false);
   const [reviewSubmitted, setReviewSubmitted] = useState(false);
   const [reviewDecision, setReviewDecision] = useState<
@@ -105,6 +108,8 @@ export default function Requests({
       description: "",
     });
     setShowCreateErrors(false);
+    setClearedCreateErrors([]);
+    setDismissedCreateFormError(false);
     setCreateDialogOpen(false);
     setSuccessNotification({
       id: ++successNotificationId.current,
@@ -149,6 +154,11 @@ export default function Requests({
     createState.error && typeof createState.error === "object"
       ? createState.error
       : {};
+  const visibleFieldErrors = Object.fromEntries(
+    Object.entries(fieldErrors).filter(
+      ([field]) => !clearedCreateErrors.includes(field)
+    )
+  );
 
   const reviewRequests =
     adminRequests?.filter(
@@ -174,7 +184,20 @@ export default function Requests({
       description: "",
     });
     setShowCreateErrors(false);
+    setClearedCreateErrors([]);
+    setDismissedCreateFormError(false);
     setCreateDialogOpen(true);
+  };
+
+  const clearDateErrors = () => {
+    setClearedCreateErrors((previous) => [
+      ...new Set([...previous, "startDate", "endDate", "halfDay"]),
+    ]);
+    setDismissedCreateFormError(true);
+  };
+
+  const clearCreateFieldError = (field: string) => {
+    setClearedCreateErrors((previous) => [...new Set([...previous, field])]);
   };
 
   const handleDialogDataChange = (
@@ -425,10 +448,13 @@ export default function Requests({
           >
             <form
               className="w-full md:w-md min-w-0 max-h-[calc(100vh-2rem)] overflow-y-auto flex flex-col gap-2 border-none rounded-2xl bg-white text-zinc-950"
+              noValidate
               onSubmit={(event) => {
                 event.preventDefault();
                 setShowCreateErrors(true);
                 setCreateSubmitted(true);
+                setClearedCreateErrors([]);
+                setDismissedCreateFormError(false);
 
                 const formData = new FormData(event.currentTarget);
                 startSubmitTransition(() => {
@@ -454,18 +480,19 @@ export default function Requests({
                       onChange={(e) => {
                         e.preventDefault();
 
+                        clearDateErrors();
                         handleDialogDataChange(
                           "startDate",
                           new Date(`${e.target.value}T00:00:00`)
                         );
                       }}
-                      className="w-full border border-zinc-400 focus:border-teal-950 rounded-md outline-none p-2"
+                      aria-invalid={Boolean(visibleFieldErrors.startDate)}
+                      className={`w-full border rounded-md outline-none p-2 ${
+                        visibleFieldErrors.startDate
+                          ? "border-red-600 focus:border-red-700"
+                          : "border-zinc-400 focus:border-teal-950"
+                      }`}
                     />
-                    {showCreateErrors && fieldErrors.startDate && (
-                      <p className="text-xs text-red-600">
-                        {fieldErrors.startDate}
-                      </p>
-                    )}
                   </label>
                   <label className="min-w-0 flex flex-col gap-1">
                     Дата кінця
@@ -477,55 +504,81 @@ export default function Requests({
                       onChange={(e) => {
                         e.preventDefault();
 
+                        clearDateErrors();
                         handleDialogDataChange(
                           "endDate",
                           new Date(`${e.target.value}T00:00:00`)
                         );
                       }}
-                      className="w-full border border-zinc-400 focus:border-teal-950 rounded-md outline-none p-2"
+                      aria-invalid={Boolean(visibleFieldErrors.endDate)}
+                      className={`w-full border rounded-md outline-none p-2 ${
+                        visibleFieldErrors.endDate
+                          ? "border-red-600 focus:border-red-700"
+                          : "border-zinc-400 focus:border-teal-950"
+                      }`}
                     />
-                    {showCreateErrors && fieldErrors.endDate && (
-                      <p className="text-xs text-red-600">
-                        {fieldErrors.endDate}
-                      </p>
-                    )}
                   </label>
                 </div>
-                <label className="flex flex-row items-center gap-1 w-fit">
-                  Половина дня
-                  <input
-                    type="checkbox"
-                    name="halfDay"
-                    checked={dialogData.halfDay}
-                    onChange={() => {
-                      setDialogData((prev) => {
-                        return { ...prev, halfDay: !prev.halfDay };
-                      });
-                    }}
-                    className="border border-zinc-400 focus:border-teal-950 rounded-md outline-none"
-                  />
-                  {showCreateErrors && fieldErrors.halfDay && (
-                    <p className="text-xs text-red-600">
-                      {fieldErrors.halfDay}
+                {showCreateErrors &&
+                  (visibleFieldErrors.startDate ||
+                    visibleFieldErrors.endDate) && (
+                    <p
+                      className="text-sm text-red-700 break-words"
+                      role="alert"
+                    >
+                      {visibleFieldErrors.startDate ||
+                        visibleFieldErrors.endDate}
                     </p>
                   )}
-                </label>
+                <div className="flex flex-col items-start gap-1">
+                  <label className="flex w-fit flex-row items-center gap-2">
+                    Половина дня
+                    <input
+                      type="checkbox"
+                      name="halfDay"
+                      checked={dialogData.halfDay}
+                      aria-invalid={Boolean(visibleFieldErrors.halfDay)}
+                      onChange={() => {
+                        clearDateErrors();
+                        setDialogData((prev) => {
+                          return { ...prev, halfDay: !prev.halfDay };
+                        });
+                      }}
+                      className="border border-zinc-400 focus:border-teal-950 rounded-md outline-none"
+                    />
+                  </label>
+                  {showCreateErrors && visibleFieldErrors.halfDay && (
+                    <p
+                      className="text-sm text-red-700 break-words"
+                      role="alert"
+                    >
+                      {visibleFieldErrors.halfDay}
+                    </p>
+                  )}
+                </div>
                 <label className="flex flex-col gap-1">
                   Тип запиту
                   <select
                     name="type"
                     value={dialogData.type}
                     required
-                    onChange={(e) =>
-                      handleDialogDataChange("type", e.target.value)
-                    }
+                    onChange={(e) => {
+                      clearCreateFieldError("type");
+                      setDismissedCreateFormError(true);
+                      handleDialogDataChange("type", e.target.value);
+                    }}
                     className="w-full border border-zinc-400 focus:border-teal-950 rounded-md outline-none p-2"
                   >
                     <option value="day">Вихідний (відпустка)</option>
                     <option value="sick">Лікарняний</option>
                   </select>
-                  {showCreateErrors && fieldErrors.type && (
-                    <p className="text-xs text-red-600">{fieldErrors.type}</p>
+                  {showCreateErrors && visibleFieldErrors.type && (
+                    <p
+                      className="text-sm text-red-700 break-words"
+                      role="alert"
+                    >
+                      {visibleFieldErrors.type}
+                    </p>
                   )}
                 </label>
                 <label className="flex flex-col gap-1">
@@ -536,17 +589,31 @@ export default function Requests({
                     onChange={(e) => {
                       e.preventDefault();
 
+                      clearCreateFieldError("description");
                       handleDialogDataChange("description", e.target.value);
                     }}
                     className="w-full border border-zinc-400 focus:border-teal-950 rounded-md outline-none p-2"
                   />
-                  {showCreateErrors && fieldErrors.description && (
-                    <p className="text-xs text-red-600">
-                      {fieldErrors.description}
+                  {showCreateErrors && visibleFieldErrors.description && (
+                    <p
+                      className="text-sm text-red-700 break-words"
+                      role="alert"
+                    >
+                      {visibleFieldErrors.description}
                     </p>
                   )}
                 </label>
 
+                {showCreateErrors &&
+                  !dismissedCreateFormError &&
+                  typeof createState.error === "string" && (
+                    <p
+                      className="text-sm text-red-700 break-words"
+                      role="alert"
+                    >
+                      {createState.error}
+                    </p>
+                  )}
                 <button
                   type="submit"
                   className="mt-2 h-10 border-none bg-teal-950 hover:bg-teal-800 text-white rounded-xl 
@@ -557,13 +624,6 @@ export default function Requests({
                     ? "Створення запиту..."
                     : "Створити запит"}
                 </button>
-                {showCreateErrors &&
-                  createState.error &&
-                  typeof createState.error === "string" && (
-                    <p className="font-bold text-red-600">
-                      {createState.error}
-                    </p>
-                  )}
               </div>
             </form>
           </div>

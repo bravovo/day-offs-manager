@@ -9,6 +9,7 @@ interface PasswordInputProps {
   value: string;
   onChange: (value: string) => void;
   required?: boolean;
+  hasError?: boolean;
 }
 
 export function PasswordInput({
@@ -17,6 +18,7 @@ export function PasswordInput({
   value,
   onChange,
   required = false,
+  hasError = false,
 }: PasswordInputProps) {
   const [isVisible, setIsVisible] = useState(false);
   const VisibilityIcon = isVisible ? EyeOff : Eye;
@@ -28,9 +30,14 @@ export function PasswordInput({
         type={isVisible ? "text" : "password"}
         name={name}
         required={required}
+        aria-invalid={hasError}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="w-full border border-zinc-400 rounded-md outline-none p-2 pr-11 focus:border-teal-950"
+        className={`w-full rounded-md border outline-none p-2 pr-11 ${
+          hasError
+            ? "border-red-600 focus:border-red-700"
+            : "border-zinc-400 focus:border-teal-950"
+        }`}
       />
       <button
         type="button"

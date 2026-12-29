@@ -3,6 +3,7 @@
 import axios, { isAxiosError } from "axios";
 import { SERVER_URL } from "@/configs/env";
 import { redirect } from "next/navigation";
+import { EMAIL_REGEX } from "@/constants/constants";
 
 export interface FormAction {
   error?: string | Record<string, string>[];
@@ -21,23 +22,31 @@ export async function signUp(
 
   const errors = [];
 
-  if (!email) {
+  if (typeof email !== "string" || !email.trim()) {
     errors.push({ email: "Електронна пошта не може бути порожня" });
+  } else if (!EMAIL_REGEX.test(email.trim())) {
+    errors.push({
+      email: "Електронна пошта повинна мати правильний формат",
+    });
   }
 
-  if (!firstName) {
+  if (typeof firstName !== "string" || !firstName.trim()) {
     errors.push({ firstName: "Ім'я не може бути порожнім" });
   }
 
-  if (!lastName) {
+  if (typeof lastName !== "string" || !lastName.trim()) {
     errors.push({ lastName: "Прізвище не може бути порожнім" });
   }
 
-  if (!password || password.toString().length < 8) {
+  if (typeof password !== "string" || password.length < 8) {
     errors.push({ password: "Пароль повинен містити не менше 8 символів" });
   }
 
-  if (password !== confirmPassword) {
+  if (typeof confirmPassword !== "string" || !confirmPassword) {
+    errors.push({
+      confirmPassword: "Підтвердження паролю не може бути порожнім",
+    });
+  } else if (password !== confirmPassword) {
     errors.push({ confirmPassword: "Паролі не співпадають" });
   }
 
@@ -59,11 +68,17 @@ export async function signUp(
     }
   } catch (error: unknown) {
     if (isAxiosError(error)) {
+      if (error.response?.status === 409) {
+        return {
+          error: [{ email: "Ця електронна пошта вже зареєстрована" }],
+        };
+      }
+
+      const responseErrors = error.response?.data?.errors;
       return {
-        error:
-          error.response?.data?.errors ||
-          error.response?.data?.message ||
-          "Помилка створення користувача",
+        error: Array.isArray(responseErrors)
+          ? responseErrors
+          : error.response?.data?.message || "Помилка створення користувача",
       };
     }
     return { error: "Помилка з'єднання" };

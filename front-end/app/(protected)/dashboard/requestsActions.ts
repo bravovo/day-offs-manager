@@ -62,9 +62,14 @@ export async function createRequest(
     };
   }
 
-  if (validated.data.halfDay && validated.data.startDate !== validated.data.endDate) {
+  if (
+    validated.data.halfDay &&
+    validated.data.startDate !== validated.data.endDate
+  ) {
     return {
-      error: { halfDay: "Для половини дня дата початку має дорівнювати даті кінця" },
+      error: {
+        halfDay: "Для половини дня дата початку має дорівнювати даті кінця",
+      },
     };
   }
 
@@ -159,6 +164,14 @@ export async function reviewRequest(
 
     if (!response.ok) {
       const data: { message?: string } = await response.json();
+      if (
+        data.message === "Залишок доступних днів замалий для створення запиту"
+      ) {
+        return {
+          error:
+            "Залишку доступних днів недостатньо для погодження цього запиту",
+        };
+      }
       return { error: data.message || "Помилка оновлення запиту" };
     }
   } catch {

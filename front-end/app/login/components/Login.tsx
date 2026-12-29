@@ -39,17 +39,10 @@ export default function Login({
           onClose={() => setShowAccountCreated(false)}
         />
       )}
-      {state.error && state !== dismissedState && (
-        <Toast
-          message={state.error}
-          variant="error"
-          notificationId={state}
-          onClose={() => setDismissedState(state)}
-        />
-      )}
       <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-center px-1">
         <form
           action={formAction}
+          noValidate
           onSubmit={() => setShowAccountCreated(false)}
           className="w-full md:w-md flex flex-col gap-2 border-none rounded-2xl bg-white"
         >
@@ -70,9 +63,22 @@ export default function Login({
                   e.preventDefault();
 
                   handleFormDataChange("email", e.target.value);
+                  setDismissedState(state);
                 }}
-                className="border border-zinc-400 focus:border-teal-950 rounded-md outline-none p-2"
+                aria-invalid={Boolean(
+                  state.emailError && state !== dismissedState
+                )}
+                className={`border rounded-md outline-none p-2 ${
+                  state.emailError && state !== dismissedState
+                    ? "border-red-600 focus:border-red-700"
+                    : "border-zinc-400 focus:border-teal-950"
+                }`}
               />
+              {state.emailError && state !== dismissedState && (
+                <p className="text-sm text-red-700 break-words" role="alert">
+                  {state.emailError}
+                </p>
+              )}
             </label>
             <label htmlFor="password" className="flex flex-col gap-1">
               Пароль
@@ -81,11 +87,19 @@ export default function Login({
                 name="password"
                 required
                 value={formData.password}
-                onChange={(value) => handleFormDataChange("password", value)}
+                onChange={(value) => {
+                  handleFormDataChange("password", value);
+                  setDismissedState(state);
+                }}
               />
             </label>
 
             <div className="w-full flex flex-col gap-2">
+              {state.error && state !== dismissedState && (
+                <p className="text-sm text-red-700 break-words" role="alert">
+                  {state.error}
+                </p>
+              )}
               <button
                 type="submit"
                 className="mt-2 h-10 border-none bg-teal-950 hover:bg-teal-800 text-white rounded-xl

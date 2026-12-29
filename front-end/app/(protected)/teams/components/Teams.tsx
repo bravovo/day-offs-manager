@@ -62,6 +62,10 @@ export function Teams({ teams, user }: TeamsProps) {
   );
   const [showCreateErrors, setShowCreateErrors] = useState(false);
   const [showUpdateErrors, setShowUpdateErrors] = useState(false);
+  const [dismissedCreateMemberError, setDismissedCreateMemberError] =
+    useState(false);
+  const [dismissedUpdateMemberError, setDismissedUpdateMemberError] =
+    useState(false);
   const [showDeleteErrors, setShowDeleteErrors] = useState(false);
   const [showLeaveErrors, setShowLeaveErrors] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -81,6 +85,16 @@ export function Teams({ teams, user }: TeamsProps) {
   const updateFieldErrors = Array.isArray(updateState.error)
     ? Object.assign({}, ...updateState.error)
     : {};
+  const createMemberError =
+    typeof state.error === "string" &&
+    state.error.startsWith("Список учасників")
+      ? state.error
+      : null;
+  const updateMemberError =
+    typeof updateState.error === "string" &&
+    updateState.error.startsWith("Список учасників")
+      ? updateState.error
+      : null;
   const visibleEditMembers = dialogData.members
     .map((email) => {
       const existingMember = teamToEdit?.members.find((teamMember) => {
@@ -141,6 +155,7 @@ export function Teams({ teams, user }: TeamsProps) {
     setMemberEmail("");
     setShowMemberEmailError(false);
     setShowCreateErrors(false);
+    setDismissedCreateMemberError(false);
     setCreateTeamDialogOpen(false);
     router.refresh();
   }, [router, state]);
@@ -162,6 +177,7 @@ export function Teams({ teams, user }: TeamsProps) {
     setMemberEmail("");
     setShowMemberEmailError(false);
     setShowUpdateErrors(false);
+    setDismissedUpdateMemberError(false);
     setEditTeamDialogOpen(false);
     router.refresh();
   }, [router, updateState]);
@@ -231,6 +247,7 @@ export function Teams({ teams, user }: TeamsProps) {
     setMemberEmail("");
     setShowMemberEmailError(false);
     setShowCreateErrors(false);
+    setDismissedCreateMemberError(false);
     setCreateTeamDialogOpen(true);
   };
 
@@ -358,6 +375,7 @@ export function Teams({ teams, user }: TeamsProps) {
                               ),
                             });
                             setShowUpdateErrors(false);
+                            setDismissedUpdateMemberError(false);
                             setEditTeamDialogOpen(true);
                           }}
                         >
@@ -383,7 +401,9 @@ export function Teams({ teams, user }: TeamsProps) {
         >
           <form
             action={formAction}
-            className="w-full md:w-md min-w-0 flex flex-col gap-2 border-none rounded-2xl bg-white"
+            noValidate
+            className="w-full md:w-md min-w-0 max-h-[calc(100vh-2rem)] overflow-y-auto flex flex-col gap-2 border-none rounded-2xl bg-white"
+            onSubmit={() => setDismissedCreateMemberError(false)}
             onClick={(event) => event.stopPropagation()}
           >
             <div className="w-full min-w-0 px-4 md:px-7 py-4 flex flex-col gap-2">
@@ -403,7 +423,12 @@ export function Teams({ teams, user }: TeamsProps) {
                   className="w-full border border-zinc-400 focus:border-teal-950 rounded-md outline-none p-2"
                 />
                 {showCreateErrors && fieldErrors.title && (
-                  <p className="text-xs text-red-600">{fieldErrors.title}</p>
+                  <p
+                    className="text-sm text-red-700 wrap-break-word"
+                    role="alert"
+                  >
+                    {fieldErrors.title}
+                  </p>
                 )}
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -415,8 +440,7 @@ export function Teams({ teams, user }: TeamsProps) {
                     min={0}
                     required
                     value={
-                      dialogData.maxDayOffs !== "" &&
-                      dialogData.maxDayOffs < 0
+                      dialogData.maxDayOffs !== "" && dialogData.maxDayOffs < 0
                         ? 0
                         : dialogData.maxDayOffs
                     }
@@ -431,7 +455,10 @@ export function Teams({ teams, user }: TeamsProps) {
                     className="w-full border border-zinc-400 focus:border-teal-950 rounded-md outline-none p-2"
                   />
                   {showCreateErrors && fieldErrors.maxDayOffs && (
-                    <p className="text-xs text-red-600">
+                    <p
+                      className="text-sm text-red-700 wrap-break-word"
+                      role="alert"
+                    >
                       {fieldErrors.maxDayOffs}
                     </p>
                   )}
@@ -459,7 +486,10 @@ export function Teams({ teams, user }: TeamsProps) {
                     className="w-full border border-zinc-400 focus:border-teal-950 rounded-md outline-none p-2"
                   />
                   {showCreateErrors && fieldErrors.maxSick && (
-                    <p className="text-xs text-red-600">
+                    <p
+                      className="text-sm text-red-700 wrap-break-word"
+                      role="alert"
+                    >
                       {fieldErrors.maxSick}
                     </p>
                   )}
@@ -483,7 +513,12 @@ export function Teams({ teams, user }: TeamsProps) {
                   </option>
                 </select>
                 {showCreateErrors && fieldErrors.system && (
-                  <p className="text-xs text-red-600">{fieldErrors.system}</p>
+                  <p
+                    className="text-sm text-red-700 wrap-break-word"
+                    role="alert"
+                  >
+                    {fieldErrors.system}
+                  </p>
                 )}
               </label>
               <label className="flex flex-col gap-1">
@@ -522,6 +557,7 @@ export function Teams({ teams, user }: TeamsProps) {
                       if (EMAIL_REGEX.test(memberEmail.trim())) {
                         handleDialogDataChange("members", memberEmail.trim());
                         setShowMemberEmailError(false);
+                        setDismissedCreateMemberError(true);
                         setMemberEmail("");
                       } else {
                         setShowMemberEmailError(true);
@@ -539,41 +575,58 @@ export function Teams({ teams, user }: TeamsProps) {
                 <p
                   id="create-member-email-error"
                   role="alert"
-                  className="font-bold text-red-600"
+                  className="text-sm text-red-700 wrap-break-word"
                 >
                   {memberEmail.trim().length === 0
                     ? MEMBER_EMAIL_EMPTY_ERROR
                     : MEMBER_EMAIL_REGEX_ERROR}
                 </p>
               )}
-              {dialogData.members.length > 0 && (
+              {(dialogData.members.length > 0 ||
+                (createMemberError && !dismissedCreateMemberError)) && (
                 <div
-                  className="flex flex-col gap-1 border border-teal-950 px-2 py-2 
-                  font-semibold rounded-md"
+                  className={`min-w-0 flex flex-col gap-1 rounded-md border px-2 py-2 font-semibold ${
+                    createMemberError && !dismissedCreateMemberError
+                      ? "border-red-600"
+                      : "border-teal-950"
+                  }`}
                 >
                   Учасники
-                  <ul className="flex flex-wrap gap-1 font-normal">
+                  {createMemberError && !dismissedCreateMemberError && (
+                    <p
+                      className="text-sm text-red-700 wrap-break-word"
+                      role="alert"
+                    >
+                      {createMemberError}
+                    </p>
+                  )}
+                  <ul className="flex min-w-0 flex-wrap gap-1 font-normal">
                     {dialogData.members.map((member) => (
                       <li
                         key={member}
-                        className="flex w-fit items-center rounded-2xl bg-teal-950 p-0.5 text-white"
+                        className={`flex min-w-0 max-w-full items-center rounded-2xl bg-teal-950 p-0.5 text-white ${
+                          createMemberError && !dismissedCreateMemberError
+                            ? "ring-2 ring-red-500"
+                            : ""
+                        }`}
                       >
-                        <span>{member}</span>
+                        <span className="min-w-0 break-all">{member}</span>
                         <button
                           type="button"
                           aria-label={`Видалити учасника ${member}`}
                           className="text-white hover:text-red-400 cursor-pointer"
+                          onClick={() => {
+                            setDialogData((previous) => ({
+                              ...previous,
+                              members: previous.members.filter(
+                                (currentMember) => currentMember !== member
+                              ),
+                            }));
+                            setDismissedCreateMemberError(true);
+                          }}
                         >
                           <X
                             size={20}
-                            onClick={() => {
-                              setDialogData((previous) => ({
-                                ...previous,
-                                members: previous.members.filter(
-                                  (currentMember) => currentMember !== member
-                                ),
-                              }));
-                            }}
                             className="transition-colors duration-200"
                           />
                         </button>
@@ -593,8 +646,14 @@ export function Teams({ teams, user }: TeamsProps) {
               </button>
               {showCreateErrors &&
                 state.error &&
-                typeof state.error === "string" && (
-                  <p className="font-bold text-red-600">{state.error}</p>
+                typeof state.error === "string" &&
+                !createMemberError && (
+                  <p
+                    className="text-sm text-red-700 wrap-break-word"
+                    role="alert"
+                  >
+                    {state.error}
+                  </p>
                 )}
             </div>
           </form>
@@ -611,7 +670,9 @@ export function Teams({ teams, user }: TeamsProps) {
         >
           <form
             action={editFormAction}
-            className="w-full md:w-md min-w-0 flex flex-col gap-2 border-none rounded-2xl bg-white"
+            noValidate
+            className="w-full md:w-md min-w-0 max-h-[calc(100vh-2rem)] overflow-y-auto flex flex-col gap-2 border-none rounded-2xl bg-white"
+            onSubmit={() => setDismissedUpdateMemberError(false)}
             onClick={(event) => event.stopPropagation()}
           >
             <div className="w-full min-w-0 px-4 md:px-7 py-4 flex flex-col gap-2">
@@ -632,7 +693,10 @@ export function Teams({ teams, user }: TeamsProps) {
                   className="w-full border border-zinc-400 focus:border-teal-950 rounded-md outline-none p-2"
                 />
                 {showUpdateErrors && updateFieldErrors.title && (
-                  <p className="text-xs text-red-600">
+                  <p
+                    className="text-sm text-red-700 wrap-break-word"
+                    role="alert"
+                  >
                     {updateFieldErrors.title}
                   </p>
                 )}
@@ -646,8 +710,7 @@ export function Teams({ teams, user }: TeamsProps) {
                     min={0}
                     required
                     value={
-                      dialogData.maxDayOffs !== "" &&
-                      dialogData.maxDayOffs < 0
+                      dialogData.maxDayOffs !== "" && dialogData.maxDayOffs < 0
                         ? 0
                         : dialogData.maxDayOffs
                     }
@@ -662,7 +725,10 @@ export function Teams({ teams, user }: TeamsProps) {
                     className="w-full border border-zinc-400 focus:border-teal-950 rounded-md outline-none p-2"
                   />
                   {showUpdateErrors && updateFieldErrors.maxDayOffs && (
-                    <p className="text-xs text-red-600">
+                    <p
+                      className="text-sm text-red-700 wrap-break-word"
+                      role="alert"
+                    >
                       {updateFieldErrors.maxDayOffs}
                     </p>
                   )}
@@ -691,7 +757,10 @@ export function Teams({ teams, user }: TeamsProps) {
                   />
                 </label>
                 {showUpdateErrors && updateFieldErrors.maxSick && (
-                  <p className="text-xs text-red-600">
+                  <p
+                    className="text-sm text-red-700 wrap-break-word"
+                    role="alert"
+                  >
                     {updateFieldErrors.maxSick}
                   </p>
                 )}
@@ -714,7 +783,10 @@ export function Teams({ teams, user }: TeamsProps) {
                   </option>
                 </select>
                 {showUpdateErrors && updateFieldErrors.system && (
-                  <p className="text-xs text-red-600">
+                  <p
+                    className="text-sm text-red-700 wrap-break-word"
+                    role="alert"
+                  >
                     {updateFieldErrors.system}
                   </p>
                 )}
@@ -780,6 +852,7 @@ export function Teams({ teams, user }: TeamsProps) {
                       if (EMAIL_REGEX.test(memberEmail.trim())) {
                         handleDialogDataChange("members", memberEmail.trim());
                         setShowMemberEmailError(false);
+                        setDismissedUpdateMemberError(true);
                         setMemberEmail("");
                       } else {
                         setShowMemberEmailError(true);
@@ -797,27 +870,43 @@ export function Teams({ teams, user }: TeamsProps) {
                 <p
                   id="edit-member-email-error"
                   role="alert"
-                  className="font-bold text-red-600"
+                  className="text-sm text-red-700 wrap-break-word"
                 >
                   {memberEmail.trim().length === 0
                     ? MEMBER_EMAIL_EMPTY_ERROR
                     : MEMBER_EMAIL_REGEX_ERROR}
                 </p>
               )}
-              {visibleEditMembers.length > 0 && (
+              {(visibleEditMembers.length > 0 ||
+                (updateMemberError && !dismissedUpdateMemberError)) && (
                 <div
-                  className="flex flex-col gap-1 border border-teal-950 px-2 py-2 
-                  font-semibold rounded-md"
+                  className={`min-w-0 flex flex-col gap-1 border px-2 py-2 font-semibold rounded-md ${
+                    updateMemberError && !dismissedUpdateMemberError
+                      ? "border-red-600"
+                      : "border-teal-950"
+                  }`}
                 >
                   Учасники
-                  <ul className="flex flex-wrap gap-1 font-normal">
+                  {updateMemberError && !dismissedUpdateMemberError && (
+                    <p
+                      className="text-sm text-red-700 wrap-break-word"
+                      role="alert"
+                    >
+                      {updateMemberError}
+                    </p>
+                  )}
+                  <ul className="flex min-w-0 flex-wrap gap-1 font-normal">
                     {visibleEditMembers.map(({ email }) => {
                       return (
                         <li
                           key={email}
-                          className="flex w-fit items-center rounded-2xl bg-teal-950 p-0.5 text-white"
+                          className={`flex min-w-0 max-w-full items-center rounded-2xl bg-teal-950 p-0.5 text-white ${
+                            updateMemberError && !dismissedUpdateMemberError
+                              ? "ring-2 ring-red-500"
+                              : ""
+                          }`}
                         >
-                          <span>{email}</span>
+                          <span className="min-w-0 break-all">{email}</span>
                           <button
                             type="button"
                             aria-label={`Видалити учасника ${email}`}
@@ -829,6 +918,7 @@ export function Teams({ teams, user }: TeamsProps) {
                                   (currentMember) => currentMember !== email
                                 ),
                               }));
+                              setDismissedUpdateMemberError(true);
                             }}
                           >
                             <X
@@ -853,8 +943,14 @@ export function Teams({ teams, user }: TeamsProps) {
               </button>
               {showUpdateErrors &&
                 updateState.error &&
-                typeof updateState.error === "string" && (
-                  <p className="font-bold text-red-600">{updateState.error}</p>
+                typeof updateState.error === "string" &&
+                !updateMemberError && (
+                  <p
+                    className="text-sm text-red-700 wrap-break-word"
+                    role="alert"
+                  >
+                    {updateState.error}
+                  </p>
                 )}
             </div>
           </form>
@@ -884,7 +980,12 @@ export function Teams({ teams, user }: TeamsProps) {
               {showDeleteErrors &&
                 deleteState.error &&
                 typeof deleteState.error === "string" && (
-                  <p className="font-bold text-red-600">{deleteState.error}</p>
+                  <p
+                    className="text-sm text-red-700 wrap-break-word"
+                    role="alert"
+                  >
+                    {deleteState.error}
+                  </p>
                 )}
 
               <div className="flex gap-1 justify-between">
@@ -938,7 +1039,10 @@ export function Teams({ teams, user }: TeamsProps) {
               </strong>
 
               {showLeaveErrors && typeof leaveState.error === "string" && (
-                <p className="font-bold text-red-600" role="alert">
+                <p
+                  className="text-sm text-red-700 wrap-break-word"
+                  role="alert"
+                >
                   {leaveState.error}
                 </p>
               )}

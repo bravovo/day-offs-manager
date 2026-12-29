@@ -56,6 +56,11 @@ export default function Team({
   const updateFieldErrors = Array.isArray(updateState.error)
     ? Object.assign({}, ...updateState.error)
     : {};
+  const memberListError =
+    typeof updateState.error === "string" &&
+    updateState.error.startsWith("Список учасників")
+      ? updateState.error
+      : null;
 
   const [formData, setFormData] = useState<TeamFormData>({
     id: team._id,
@@ -68,6 +73,8 @@ export default function Team({
   const [memberEmail, setMemberEmail] = useState("");
   const [showMemberEmailError, setShowMemberEmailError] = useState(false);
   const [pendingMembers, setPendingMembers] = useState<PendingMember[]>([]);
+  const [dismissedMemberListError, setDismissedMemberListError] =
+    useState(false);
 
   useEffect(() => {
     if (!deleteState.success) {
@@ -90,6 +97,13 @@ export default function Team({
       startTransition(() => router.refresh());
     }
   }, [router, startTransition, updateState]);
+
+  useEffect(() => {
+    if (updateState.error) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setDismissedMemberListError(false);
+    }
+  }, [updateState.error]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -152,6 +166,8 @@ export default function Team({
           <section className="w-full rounded-md bg-teal-950 p-1 md:p-3 text-white">
             <form
               action={editFormAction}
+              noValidate
+              onSubmit={() => setDismissedMemberListError(false)}
               onClick={(event) => event.stopPropagation()}
             >
               <div className="w-full min-w-0 px-4 md:px-7 py-4 flex flex-col gap-2">
@@ -172,7 +188,10 @@ export default function Team({
                     className="w-full border border-zinc-400 rounded-md outline-none p-2"
                   />
                   {updateFieldErrors.title && (
-                    <p className="text-xs text-red-600">
+                    <p
+                      className="text-sm text-red-300 wrap-break-word"
+                      role="alert"
+                    >
                       {updateFieldErrors.title}
                     </p>
                   )}
@@ -201,7 +220,10 @@ export default function Team({
                       className="w-full border border-zinc-400 rounded-md outline-none p-2"
                     />
                     {updateFieldErrors.maxDayOffs && (
-                      <p className="text-xs text-red-600">
+                      <p
+                        className="text-sm text-red-300 wrap-break-word"
+                        role="alert"
+                      >
                         {updateFieldErrors.maxDayOffs}
                       </p>
                     )}
@@ -229,7 +251,10 @@ export default function Team({
                       className="w-full border border-zinc-400 rounded-md outline-none p-2"
                     />
                     {updateFieldErrors.maxSick && (
-                      <p className="text-xs text-red-600">
+                      <p
+                        className="text-sm text-red-300 wrap-break-word"
+                        role="alert"
+                      >
                         {updateFieldErrors.maxSick}
                       </p>
                     )}
@@ -253,7 +278,10 @@ export default function Team({
                     </option>
                   </select>
                   {updateFieldErrors.system && (
-                    <p className="text-xs text-red-600">
+                    <p
+                      className="text-sm text-red-300 wrap-break-word"
+                      role="alert"
+                    >
                       {updateFieldErrors.system}
                     </p>
                   )}
@@ -317,6 +345,7 @@ export default function Team({
                             ...previous,
                             { email, role: "worker" },
                           ]);
+                          setDismissedMemberListError(true);
                           setShowMemberEmailError(false);
                           setMemberEmail("");
                         } else {
@@ -332,7 +361,10 @@ export default function Team({
                   Введіть електронну пошту учасника та натисніть кнопку +
                 </span>
                 {showMemberEmailError && (
-                  <p className="font-bold text-red-600">
+                  <p
+                    className="text-sm text-red-300 wrap-break-word"
+                    role="alert"
+                  >
                     {memberEmail.trim().length === 0
                       ? MEMBER_EMAIL_EMPTY_ERROR
                       : MEMBER_EMAIL_REGEX_ERROR}
@@ -340,6 +372,14 @@ export default function Team({
                 )}
                 <div>
                   <h2 className="text-xl font-bold">Учасники</h2>
+                  {memberListError && !dismissedMemberListError && (
+                    <p
+                      className="mt-2 text-sm text-red-300 wrap-break-word"
+                      role="alert"
+                    >
+                      {memberListError}
+                    </p>
+                  )}
                   {formData.members.length === 0 &&
                   pendingMembers.length === 0 ? (
                     <div className="w-full flex justify-center items-center h-48">
@@ -352,21 +392,21 @@ export default function Team({
                       {formData.members.map((member) => (
                         <li
                           key={member.memberId.email}
-                          className="rounded-md bg-teal-800 transition-colors duration-150 p-3 flex flex-col md:flex-row md:items-center justify-between"
+                          className="min-w-0 gap-3 rounded-md bg-teal-800 transition-colors duration-150 p-3 flex flex-col md:flex-row md:items-center justify-between"
                         >
-                          <div>
+                          <div className="min-w-0 flex-1">
                             <p className="font-semibold">
                               {member.memberId.firstName}{" "}
                               {member.memberId.lastName}
                               {member.memberId.email === user.email && " (ви)"}
                             </p>
-                            <p className="text-sm text-teal-100">
+                            <p className="break-all text-sm text-teal-100">
                               {member.memberId.email}
                             </p>
                           </div>
                           {member.memberId.email !== user.email ? (
-                            <div className="flex gap-3 items-center justify-between">
-                              <label className="flex flex-col gap-1">
+                            <div className="flex w-full min-w-0 shrink-0 gap-3 items-center justify-between md:w-auto">
+                              <label className="flex min-w-0 flex-1 flex-col gap-1 md:flex-none">
                                 Роль
                                 <select
                                   value={member.role}
@@ -386,7 +426,7 @@ export default function Team({
                                       ),
                                     }));
                                   }}
-                                  className="w-full border border-zinc-400 rounded-md bg-teal-950 p-2 text-white outline-none"
+                                  className="w-full min-w-0 border border-zinc-400 rounded-md bg-teal-950 p-2 text-white outline-none md:w-60 md:shrink-0"
                                 >
                                   <option value="admin">
                                     Адміністратор команди
@@ -397,7 +437,7 @@ export default function Team({
                               <button
                                 type="button"
                                 aria-label={`Видалити учасника ${member.memberId.email}`}
-                                className="bg-red-900 hover:bg-red-800 text-white font-bold px-2 py-2 
+                                className="shrink-0 bg-red-900 hover:bg-red-800 text-white font-bold px-2 py-2
                       rounded-md transition-all cursor-pointer duration-200"
                                 onClick={() => {
                                   setFormData((previous) => ({
@@ -419,11 +459,17 @@ export default function Team({
                       {pendingMembers.map((member) => (
                         <li
                           key={member.email}
-                          className="rounded-md bg-teal-800 transition-colors duration-150 p-3 flex flex-col md:flex-row md:items-center justify-between"
+                          className={`min-w-0 gap-3 rounded-md bg-teal-800 transition-colors duration-150 p-3 flex flex-col md:flex-row md:items-center justify-between ${
+                            memberListError && !dismissedMemberListError
+                              ? "ring-2 ring-red-300"
+                              : ""
+                          }`}
                         >
-                          <p>{member.email}</p>
-                          <div className="flex gap-3 items-center justify-between">
-                            <label className="flex flex-col gap-1">
+                          <p className="min-w-0 flex-1 break-all">
+                            {member.email}
+                          </p>
+                          <div className="flex w-full min-w-0 shrink-0 gap-3 items-center justify-between md:w-auto">
+                            <label className="flex min-w-0 flex-1 flex-col gap-1 md:flex-none">
                               Роль
                               <select
                                 value={member.role}
@@ -441,7 +487,7 @@ export default function Team({
                                     )
                                   );
                                 }}
-                                className="w-full border border-zinc-400 rounded-md bg-teal-950 p-2 text-white outline-none"
+                                className="w-full min-w-0 border border-zinc-400 rounded-md bg-teal-950 p-2 text-white outline-none md:w-60 md:shrink-0"
                               >
                                 <option value="admin">
                                   Адміністратор команди
@@ -452,15 +498,16 @@ export default function Team({
                             <button
                               type="button"
                               aria-label={`Видалити учасника ${member.email}`}
-                              className="bg-red-900 hover:bg-red-800 text-white font-bold px-2 py-2 rounded-md"
-                              onClick={() =>
+                              className="shrink-0 bg-red-900 hover:bg-red-800 text-white font-bold px-2 py-2 rounded-md"
+                              onClick={() => {
                                 setPendingMembers((previous) =>
                                   previous.filter(
                                     (pendingMember) =>
                                       pendingMember.email !== member.email
                                   )
-                                )
-                              }
+                                );
+                                setDismissedMemberListError(true);
+                              }}
                             >
                               <Trash />
                             </button>
@@ -491,8 +538,13 @@ export default function Team({
                     {isEditPending ? "Збереження змін..." : "Зберегти зміни"}
                   </button>
                 </div>
-                {typeof updateState.error === "string" && (
-                  <p className="font-bold text-red-600">{updateState.error}</p>
+                {typeof updateState.error === "string" && !memberListError && (
+                  <p
+                    className="text-sm text-red-300 wrap-break-words"
+                    role="alert"
+                  >
+                    {updateState.error}
+                  </p>
                 )}
               </div>
             </form>

@@ -4,9 +4,11 @@ import { SERVER_URL } from "@/configs/env";
 import axios, { isAxiosError } from "axios";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { EMAIL_REGEX } from "@/constants/constants";
 
 export interface FormAction {
   error?: string;
+  emailError?: string;
 }
 
 export async function login(
@@ -16,11 +18,17 @@ export async function login(
   const email = formData.get("email");
   const password = formData.get("password");
 
-  if (!email) {
-    return { error: "Електронна пошта не може бути порожня" };
+  if (typeof email !== "string" || !email.trim()) {
+    return { emailError: "Електронна пошта не може бути порожня" };
   }
 
-  if (!password) {
+  if (!EMAIL_REGEX.test(email.trim())) {
+    return {
+      emailError: "Електронна пошта повинна мати правильний формат",
+    };
+  }
+
+  if (typeof password !== "string" || !password) {
     return { error: "Пароль не може бути порожнім" };
   }
 
@@ -68,7 +76,7 @@ export async function login(
   } catch (error: unknown) {
     if (isAxiosError(error)) {
       return {
-        error: error.response?.data?.message || "Помилка авторизації",
+        error: "Невірні дані авторизації",
       };
     }
     return { error: "Помилка з'єднання" };
